@@ -98,7 +98,7 @@ def _run_context(db: Session, run: Run) -> dict:
         "other_runs": other_runs,
         "mode": "LLM" if run.config_json.get("use_llm") else "Rule-only",
         "active": run.status in ("queued", "running"),
-        "llm_available": bool(get_settings().gemini_api_key),
+        "llm_available": bool(get_settings().api_keys),
     }
 
 
@@ -110,7 +110,7 @@ def index(request: Request, db: Session = Depends(get_db)):
         return templates.TemplateResponse(request, "run.html", _run_context(db, run))
     shows = db.scalars(select(Show).order_by(Show.id.desc())).all()
     return templates.TemplateResponse(request, "empty.html", {"shows": shows,
-                                                              "llm_available": bool(get_settings().gemini_api_key)})
+                                                              "llm_available": bool(get_settings().api_keys)})
 
 
 @router.get("/runs/{run_id}/view", response_class=HTMLResponse)

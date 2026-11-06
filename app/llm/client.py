@@ -19,6 +19,7 @@ from app.db.models import LLMCall
 from app.llm.cache import LLMCacheStore, cache_key
 from app.llm.limiter import RateLimiter
 from app.llm.prompts import load_prompt
+from app.llm.router import KeyRouter, KeySlot, ModelPicker, NoKeyAvailable
 
 log = logging.getLogger(__name__)
 
@@ -91,7 +92,8 @@ class BaseLLMClient:
             self.limiter.acquire()
             t0 = time.monotonic()
             try:
-                text, tin, tout = self._call(task, prompt, schema, temperature, variables)
+                text, tin, tout, *rest = self._call(task, prompt, schema, temperature, variables)
+                meta = rest[0] if rest else {}
             except TransientLLMError as e:
                 self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), None, None, "retryable_error")
                 if i == len(self.backoff):
@@ -102,14 +104,14 @@ class BaseLLMClient:
                 self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), None, None, "error")
                 raise LLMError(f"{task}: {e}") from e
             self.calls += 1
-            self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), tin, tout, "ok")
+            self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), tin, tout, "ok", **meta)
             return text
         raise LLMError(f"{task}: unreachable")
 
-    def _log(self, run_id, task, prompt_version, latency_ms, tin, tout, status) -> None:
+    def _log(self, run_id, task, prompt_version, latency_ms, tin, tout, status, model=None, key_slot=None) -> None:
         with self.session_factory() as db:
             db.add(LLMCall(run_id=run_id, task=task, prompt_version=prompt_version, latency_ms=latency_ms,
-                           tokens_in=tin, tokens_out=tout, status=status))
+                           tokens_in=tin, tokens_out=tout, status=status, model=model, key_slot=key_slot))
             db.commit()
 
 
@@ -122,35 +124,76 @@ def _strip_fences(text: str) -> str:
 
 
 class GeminiClient(BaseLLMClient):
-    def __init__(self, session_factory, api_key: str, model: str, rpm: int, sleep=time.sleep):
-        super().__init__(session_factory, rpm=rpm, sleep=sleep)
-        from google import genai  # imported lazily so tests never need the SDK configured
+    """Gemini over one or more free-tier keys and an ordered list of fallback models (see router.py)."""
 
-        self._genai = genai
-        self.model = model
-        self.client = genai.Client(api_key=api_key)
+    def __init__(self, session_factory, api_keys: list[str] | str, models: list[str] | str, rpm: int,
+                 timeout_s: float = 90.0, sleep=time.sleep, clock=time.monotonic):
+        super().__init__(session_factory, rpm=0, sleep=sleep)  # rate limits are per key, in the router
+        from google import genai  # imported lazily so tests never need the SDK configured
+        from google.genai import types
+
+        keys = [api_keys] if isinstance(api_keys, str) else list(api_keys)
+        self.model_list = [models] if isinstance(models, str) else list(models)
+        self.model = ",".join(self.model_list)  # part of the cache key
+        self.router = KeyRouter(keys, rpm, clock=clock, sleep=sleep)
+        self.picker = ModelPicker(self.model_list, clock=clock)
+        http = types.HttpOptions(timeout=int(timeout_s * 1000))
+        self.clients = {s.index: genai.Client(api_key=s.key, http_options=http) for s in self.router.slots}
+
+    def _request(self, slot: KeySlot, model: str, prompt, schema, temperature):
+        """One HTTP call; kept separate so tests can stub it."""
+        from google.genai import types
+
+        return self.clients[slot.index].models.generate_content(
+            model=model, contents=prompt,
+            config=types.GenerateContentConfig(temperature=temperature, response_mime_type="application/json",
+                                               response_schema=schema))
 
     def _call(self, task, prompt, schema, temperature, variables):
-        from google.genai import errors, types
-
-        try:
-            resp = self.client.models.generate_content(
-                model=self.model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=temperature,
-                    response_mime_type="application/json",
-                    response_schema=schema,
-                ),
-            )
-        except errors.APIError as e:
-            if getattr(e, "code", None) == 429 or (getattr(e, "code", 0) or 0) >= 500:
+        last_err = "no attempt made"
+        max_attempts = 2 * len(self.router.slots) * len(self.model_list) + 2
+        for _ in range(max_attempts):
+            order = self.picker.order()
+            if not order:
+                raise LLMError(f"{task}: no usable model ({last_err})")
+            model = order[0]
+            try:
+                slot = self.router.acquire(model)
+            except NoKeyAvailable as e:
+                if "no usable key" in str(e):
+                    self.picker.kill(model)  # no key can use this model
+                    last_err = str(e)
+                    continue
                 raise TransientLLMError(str(e)) from e
-            raise
-        usage = getattr(resp, "usage_metadata", None)
-        tin = getattr(usage, "prompt_token_count", None) if usage else None
-        tout = getattr(usage, "candidates_token_count", None) if usage else None
-        return resp.text or "", tin, tout
+            try:
+                resp = self._request(slot, model, prompt, schema, temperature)
+            except Exception as e:  # classify by HTTP status
+                code = getattr(e, "code", None) or getattr(e, "status_code", None)
+                msg = str(e)
+                last_err = f"{slot.label}/{model}: {code} {msg[:200]}"
+                if code == 429:
+                    cool = self.router.rate_limited(slot, msg)
+                    log.warning("%s rate-limited on %s, cooling %.0fs", slot.label, model, cool)
+                    continue
+                if code == 404:
+                    self.router.unsupported(slot, model)
+                    continue
+                if code in (401, 403) or (code == 400 and re.search(r"api[ _]?key", msg, re.I)):
+                    self.router.disable(slot, f"{code}: {msg[:120]}")
+                    log.warning("%s disabled: %s", slot.label, msg[:120])
+                    continue
+                if code is None or code >= 500 or code == 408:  # overload, timeout, network
+                    self.picker.overloaded(model)
+                    continue
+                raise
+            usage = getattr(resp, "usage_metadata", None)
+            tin = getattr(usage, "prompt_token_count", None) if usage else None
+            tout = getattr(usage, "candidates_token_count", None) if usage else None
+            return resp.text or "", tin, tout, {"model": model, "key_slot": slot.index}
+        raise TransientLLMError(f"{task}: every key/model failed; last: {last_err}")
+
+    def status(self) -> dict:
+        return {"keys": self.router.status(), "models": self.picker.order(), "dead_models": sorted(self.picker.dead)}
 
 
 Responder = Callable[[str, str, dict], str]

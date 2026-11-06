@@ -46,8 +46,21 @@ Admin token: `Authorization: Bearer <ADMIN_TOKEN>` or `X-Admin-Token`.
 
 ## Environment
 
-`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`), `GEMINI_RPM` (8),
-`ADMIN_TOKEN`, `USE_LLM`, `DEFAULT_PROMPT_VERSION` (v1), `SEED_ON_START`.
+`DATABASE_URL`, `ADMIN_TOKEN`, `USE_LLM`, `DEFAULT_PROMPT_VERSION` (v1), `SEED_ON_START`, and Gemini:
+
+| Variable | Meaning |
+|---|---|
+| `GEMINI_API_KEYS` | Comma-separated keys. The router (`app/llm/router.py`) rotates across them round-robin |
+| `GEMINI_API_KEY` | Single key; merged into the list above |
+| `GEMINI_MODELS` | Fallback order, e.g. `gemini-3.5-flash,gemini-3.7-flash,gemini-3.8-flash` |
+| `GEMINI_MODEL` | Used when `GEMINI_MODELS` is empty (default `gemini-3.5-flash`) |
+| `GEMINI_RPM` | Requests per minute **per key** (default 8) |
+| `GEMINI_TIMEOUT_S` | Per-request timeout (default 90) |
+
+Router rules: 429 → that key cools down for the server's `retryDelay` (1 h for a daily quota) and the next
+key is tried; invalid key (400/401/403) → key disabled; 404 for a model → that model skipped for that key;
+5xx/timeout → model cools 30 s and the next model is tried. `llm_calls` records `model` and `key_slot`
+(1-based index, never the key). `/health` shows per-key status with masked keys.
 
 ## Railway
 
@@ -60,7 +73,7 @@ a public domain.
 - [x] Phase 0 — skeleton, config, `/health`, Dockerfile, Railway config (deploy pending)
 - [x] Phase 1 — parser (50/50 episodes, 3,727 events), models, Alembic, `POST/GET /shows`
 - [x] Phase 2 — rule candidates, validator, ranker, orchestrator, background jobs, FakeClient, promos/candidates/CSV
-- [~] Phase 3 — GeminiClient, cache, limiter, retries, v1 prompts written; not yet run against the real API
+- [x] Phase 3 — GeminiClient with multi-key router + model fallback, cache, retries, v1 prompts; real run on 3 episodes OK, re-run = 0 calls
 - [~] Phase 4 — HTML results page + admin panel, rule-only seed run on first boot (seed_run.json with LLM results pending)
 - [ ] Phase 5 — labels, gold set, `/runs/{id}/eval`
 - [ ] Phase 6 — prompt iteration

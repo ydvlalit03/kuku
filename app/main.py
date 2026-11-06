@@ -22,14 +22,22 @@ SAMPLE_NAME = "I Married a Broken Soldier. He was a Duke"
 
 
 def llm_available() -> bool:
-    return bool(get_settings().gemini_api_key)
+    return bool(get_settings().api_keys)
+
+
+_client: GeminiClient | None = None
 
 
 def make_client():
+    """One shared client per process, so key cooldowns and rate buckets carry across runs."""
+    global _client
     s = get_settings()
-    if not s.gemini_api_key:
+    if not s.api_keys:
         return None
-    return GeminiClient(SessionLocal, api_key=s.gemini_api_key, model=s.gemini_model, rpm=s.gemini_rpm)
+    if _client is None:
+        _client = GeminiClient(SessionLocal, api_keys=s.api_keys, models=s.model_list, rpm=s.gemini_rpm,
+                               timeout_s=s.gemini_timeout_s)
+    return _client
 
 
 def startup_housekeeping() -> list[int]:
@@ -84,6 +92,10 @@ def health(db: Session = Depends(get_db)):
         db_status = "ok"
     except Exception as e:  # noqa: BLE001
         db_status = f"error: {type(e).__name__}"
+    s = get_settings()
     body = {"status": "ok" if db_status == "ok" else "degraded", "database": db_status,
-            "llm": "configured" if llm_available() else "rule-only"}
+            "llm": "configured" if llm_available() else "rule-only",
+            "gemini_keys": len(s.api_keys), "gemini_models": s.model_list}
+    if _client is not None:
+        body["router"] = _client.status()  # key labels and masked keys only
     return JSONResponse(body, status_code=200 if db_status == "ok" else 503)

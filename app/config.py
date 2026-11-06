@@ -10,9 +10,12 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./promo_finder.db"
 
-    gemini_api_key: str | None = None
-    gemini_model: str = "gemini-2.5-flash"
-    gemini_rpm: int = 8
+    gemini_api_key: str | None = None  # single key (kept for compatibility)
+    gemini_api_keys: str = ""  # comma-separated free-tier keys; the router rotates across them
+    gemini_model: str = "gemini-3.5-flash"
+    gemini_models: str = ""  # comma-separated fallback order; defaults to GEMINI_MODEL
+    gemini_rpm: int = 8  # per key
+    gemini_timeout_s: float = 90.0
 
     admin_token: str = ""
     use_llm: bool = True
@@ -44,6 +47,18 @@ class Settings(BaseSettings):
             if v.startswith(prefix):
                 return "postgresql+psycopg://" + v[len(prefix):]
         return v
+
+    @property
+    def api_keys(self) -> list[str]:
+        keys = [k.strip() for k in self.gemini_api_keys.split(",") if k.strip()]
+        if self.gemini_api_key and self.gemini_api_key.strip():
+            keys.append(self.gemini_api_key.strip())
+        return list(dict.fromkeys(keys))
+
+    @property
+    def model_list(self) -> list[str]:
+        models = [m.strip() for m in self.gemini_models.split(",") if m.strip()]
+        return list(dict.fromkeys(models or [self.gemini_model]))
 
 
 @lru_cache

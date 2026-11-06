@@ -164,4 +164,6 @@ class LLMCall(Base):
     tokens_in: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tokens_out: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(24))  # ok | cache_hit | invalid_json | error
+    model: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    key_slot: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1-based key index, never the key
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
