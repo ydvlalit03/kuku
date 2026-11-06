@@ -69,12 +69,19 @@ One project, two services: this repo (Dockerfile, `railway.toml` sets the `/heal
 Set `DATABASE_URL=${{Postgres.DATABASE_URL}}` plus the variables above on the app service, then generate
 a public domain.
 
+## Raw outputs
+
+`outputs/run_1_rule_only/` and `outputs/run_2_gemini_full/` hold the unedited API output of both runs on all 50 episodes
+(`run.json`, `promos.json`, `promos.csv`, `candidates.json`). Run 2: 239 candidates (153 LLM, 86 rule), 128 valid,
+109 dropped as near-duplicates, 2 too short; top 30 = 28 LLM + 2 rule, from 27 different episodes; all 30 are 20–60 s
+and cut on line boundaries.
+
 ## Status
 
 - [x] Phase 0 — skeleton, config, `/health`, Dockerfile, Railway config (deploy pending)
 - [x] Phase 1 — parser (50/50 episodes, 3,727 events), models, Alembic, `POST/GET /shows`
 - [x] Phase 2 — rule candidates, validator, ranker, orchestrator, background jobs, FakeClient, promos/candidates/CSV
 - [x] Phase 3 — GeminiClient with multi-key router + model fallback, cache, retries, v1 prompts; real run on 3 episodes OK, re-run = 0 calls
-- [~] Phase 4 — HTML results page + admin panel, rule-only seed run on first boot (seed_run.json with LLM results pending)
+- [x] Phase 4 — HTML results page + admin panel; first boot imports `data/seed/seed_run.json` (full Gemini run), falls back to a rule-only run
 - [ ] Phase 5 — labels, gold set, `/runs/{id}/eval`
 - [ ] Phase 6 — prompt iteration

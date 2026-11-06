@@ -1,0 +1,45 @@
+{
+    "run_id": 1,
+    "show_id": 1,
+    "status": "done",
+    "last_finished_stage": "rank",
+    "progress": {
+        "notes": [
+            "seed run (rule-only) created on first boot"
+        ],
+        "bible": "skipped",
+        "propose": "skipped",
+        "rules": "done",
+        "validate": {
+            "valid": 126,
+            "rejected": 0
+        },
+        "judge": "50/50",
+        "rank": "30 promos"
+    },
+    "config": {
+        "use_llm": false,
+        "use_bible": true,
+        "weights": {
+            "hook": 0.4,
+            "cliffhanger": 0.4,
+            "standalone": 0.2
+        },
+        "top_n": 30,
+        "max_per_episode": 3,
+        "rule_windows_per_episode": 2,
+        "episodes": null,
+        "prompt_versions": {
+            "show_bible": "v1",
+            "proposer": "v1",
+            "judge": "v1",
+            "rank_reason": "v1"
+        },
+        "notes": [
+            "seed run (rule-only) created on first boot"
+        ]
+    },
+    "error": null,
+    "started_at": "2026-11-06T15:37:06.710302+00:00",
+    "finished_at": "2026-11-06T15:37:07.582092+00:00"
+}

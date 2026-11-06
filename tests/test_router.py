@@ -128,3 +128,14 @@ def test_retry_delay_parsing():
     assert retry_delay_s('"retryDelay": "7s"') == 8.0
     assert retry_delay_s("GenerateRequestsPerDayPerProjectPerModel exceeded") == 3600.0
     assert retry_delay_s("something else") == 60.0
+
+
+def test_cache_survives_fallback_list_change():
+    a = make_client(lambda k, m: OK, models=("m1", "m2"))
+    a.generate("rank_reason", "v1", VARS, RankReasonOut)
+    b = make_client(lambda k, m: OK, models=("m1", "m3", "m4"))
+    b.generate("rank_reason", "v1", VARS, RankReasonOut)
+    assert b.seen == []  # same primary model -> cache hit
+    c = make_client(lambda k, m: OK, models=("m9", "m1"))
+    c.generate("rank_reason", "v1", VARS, RankReasonOut)
+    assert c.seen == [(1, "m9")]  # new primary model -> fresh answer

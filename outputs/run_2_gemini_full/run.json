@@ -1,0 +1,40 @@
+{
+    "run_id": 2,
+    "show_id": 1,
+    "status": "done",
+    "last_finished_stage": "rank",
+    "progress": {
+        "bible": "done",
+        "propose": "50/50",
+        "rules": "done",
+        "validate": {
+            "valid": 128,
+            "rejected": 111
+        },
+        "judge": "50/50",
+        "rank": "30 promos"
+    },
+    "config": {
+        "use_llm": true,
+        "use_bible": true,
+        "weights": {
+            "hook": 0.4,
+            "cliffhanger": 0.4,
+            "standalone": 0.2
+        },
+        "top_n": 30,
+        "max_per_episode": 3,
+        "rule_windows_per_episode": 2,
+        "episodes": null,
+        "prompt_versions": {
+            "show_bible": "v1",
+            "proposer": "v1",
+            "judge": "v1",
+            "rank_reason": "v1"
+        },
+        "notes": []
+    },
+    "error": null,
+    "started_at": "2026-11-06T15:54:58.582242+00:00",
+    "finished_at": "2026-11-06T16:55:59.322836+00:00"
+}

@@ -1,0 +1,919 @@
+{
+    "run_id": 2,
+    "status": "done",
+    "count": 30,
+    "promos": [
+        {
+            "promo_id": 31,
+            "rank": 1,
+            "segments": [
+                {
+                    "episode": 27,
+                    "start_event_id": "E27-073",
+                    "end_event_id": "E27-093",
+                    "start": "01:55.1",
+                    "end": "02:28.3",
+                    "start_s": 115.1,
+                    "end_s": 148.3
+                }
+            ],
+            "duration_s": 33.2,
+            "hook": "The clip opens with the shocking word 'Poison' and an immediate accusation.",
+            "cliffhanger": "Juliana is forcibly dragged away by guards after being framed for poisoning the Duchess.",
+            "why": "This is a high-octane sequence where the protagonist is framed in real-time, creating immediate sympathy and outrage.",
+            "rank_reason": "This high-octane sequence creates immediate sympathy and outrage, making it the perfect hook to draw viewers into the show's core conflict.",
+            "scores": {
+                "hook": 9.0,
+                "cliffhanger": 8.0,
+                "standalone": 9.0,
+                "final": 8.6
+            },
+            "weakness": "The transition from Juliana saying 'poison' to Catherine screaming 'she admits it' is very fast, which might feel slightly theatrical.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 300
+        },
+        {
+            "promo_id": 32,
+            "rank": 2,
+            "segments": [
+                {
+                    "episode": 3,
+                    "start_event_id": "E03-069",
+                    "end_event_id": "E03-116",
+                    "start": "01:21.8",
+                    "end": "02:20.6",
+                    "start_s": 81.8,
+                    "end_s": 140.6
+                }
+            ],
+            "duration_s": 58.8,
+            "hook": "A mysterious stranger instantly knocks out an armed guard to protect Juliana.",
+            "cliffhanger": "The scarred stranger drops to one knee and asks Lady Juliana to accept his proposal.",
+            "why": "Combines immediate physical action with dramatic emotional speeches and ends on a stunning proposal cliffhanger.",
+            "rank_reason": "Following the initial hook, this clip provides a strong emotional anchor by combining physical action with a dramatic proposal.",
+            "scores": {
+                "hook": 8.5,
+                "cliffhanger": 8.5,
+                "standalone": 8.5,
+                "final": 8.5
+            },
+            "weakness": "The dialogue in the middle slows down the pacing before the proposal.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 228
+        },
+        {
+            "promo_id": 33,
+            "rank": 3,
+            "segments": [
+                {
+                    "episode": 16,
+                    "start_event_id": "E16-013",
+                    "end_event_id": "E16-046",
+                    "start": "00:14.4",
+                    "end": "00:54.7",
+                    "start_s": 14.4,
+                    "end_s": 54.7
+                }
+            ],
+            "duration_s": 40.3,
+            "hook": "Alexander catches a thug's club mid-swing with his bare hand.",
+            "cliffhanger": "Juliana is left devastated by the revelation that her former fianc\u00e9 Gerald sent the thugs.",
+            "why": "It delivers a high-impact action sequence followed by a major plot reveal that connects to the protagonist's past.",
+            "rank_reason": "This clip deepens the narrative by revealing the protagonist's past through a high-impact action sequence.",
+            "scores": {
+                "hook": 9.0,
+                "cliffhanger": 8.0,
+                "standalone": 8.0,
+                "final": 8.4
+            },
+            "weakness": "The clip is slightly long for a microdrama promo, though the pacing remains high.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 266
+        },
+        {
+            "promo_id": 34,
+            "rank": 4,
+            "segments": [
+                {
+                    "episode": 18,
+                    "start_event_id": "E18-011",
+                    "end_event_id": "E18-038",
+                    "start": "00:17.8",
+                    "end": "01:08.3",
+                    "start_s": 17.8,
+                    "end_s": 68.3
+                }
+            ],
+            "duration_s": 50.5,
+            "hook": "A door is kicked open inside a burning building as Alexander commands Juliana to get up.",
+            "cliffhanger": "Juliana breaks free and runs straight toward a burning desk as the ceiling collapses.",
+            "why": "It maintains high panic throughout and cuts at the moment of maximum life-threatening danger.",
+            "rank_reason": "The intense pacing and life-threatening danger keep the momentum high for viewers already engaged by the previous clips.",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 9.0,
+                "standalone": 8.0,
+                "final": 8.4
+            },
+            "weakness": "Repeated shouting in the middle can feel slightly monotonous before the final break.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 273
+        },
+        {
+            "promo_id": 35,
+            "rank": 5,
+            "segments": [
+                {
+                    "episode": 34,
+                    "start_event_id": "E34-091",
+                    "end_event_id": "E34-116",
+                    "start": "02:22.4",
+                    "end": "03:10.0",
+                    "start_s": 142.4,
+                    "end_s": 190.0
+                }
+            ],
+            "duration_s": 47.6,
+            "hook": "The judge offers Juliana a final chance to renounce her practices to save her life.",
+            "cliffhanger": "The judge rises to his full height and begins to pronounce his final judgment.",
+            "why": "It has the strongest cliffhanger, cutting right as the verdict is about to be delivered.",
+            "rank_reason": "This clip utilizes a powerful cliffhanger to maintain tension, effectively bridging the gap between earlier plot points and the climax.",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 9.0,
+                "standalone": 8.0,
+                "final": 8.4
+            },
+            "weakness": "The protagonist's speech about healing slows down the pacing before the final cliffhanger.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 318
+        },
+        {
+            "promo_id": 36,
+            "rank": 6,
+            "segments": [
+                {
+                    "episode": 5,
+                    "start_event_id": "E05-030",
+                    "end_event_id": "E05-058",
+                    "start": "00:52.0",
+                    "end": "01:41.1",
+                    "start_s": 52.0,
+                    "end_s": 101.1
+                }
+            ],
+            "duration_s": 49.1,
+            "hook": "Lady Ashcroft snatches a precious book and flings it into the wet mud.",
+            "cliffhanger": "Juliana's mysterious husband issues a lethally cold warning to Gerald.",
+            "why": "It delivers immediate high-stakes drama, sweet emotional comfort, and finishes on a chilling threat.",
+            "rank_reason": "It introduces character dynamics and interpersonal threats that flesh out the world established in the earlier episodes.",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 8.5,
+                "standalone": 8.0,
+                "final": 8.2
+            },
+            "weakness": "The shift from emotional comfort back to verbal confrontation happens very quickly.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 234
+        },
+        {
+            "promo_id": 37,
+            "rank": 7,
+            "segments": [
+                {
+                    "episode": 23,
+                    "start_event_id": "E23-040",
+                    "end_event_id": "E23-066",
+                    "start": "01:19.0",
+                    "end": "02:11.5",
+                    "start_s": 79.0,
+                    "end_s": 131.5
+                }
+            ],
+            "duration_s": 52.5,
+            "hook": "Juliana declares that someone is poisoning the Duchess with arsenic.",
+            "cliffhanger": "A mysterious intruder begins to open the door while Juliana is preparing a secret antidote.",
+            "why": "This clip combines a high-stakes medical revelation with a classic 'getting caught' suspense beat.",
+            "rank_reason": "This clip shifts the focus to investigative suspense, adding variety to the promotional content while maintaining high stakes.",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 9.0,
+                "standalone": 7.0,
+                "final": 8.2
+            },
+            "weakness": "The middle section featuring the grinding of herbs slows down the pacing slightly.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 286
+        },
+        {
+            "promo_id": 38,
+            "rank": 8,
+            "segments": [
+                {
+                    "episode": 29,
+                    "start_event_id": "E29-022",
+                    "end_event_id": "E29-055",
+                    "start": "00:37.7",
+                    "end": "01:28.3",
+                    "start_s": 37.7,
+                    "end_s": 88.3
+                }
+            ],
+            "duration_s": 50.6,
+            "hook": "Catherine threatens Juliana that the magistrate will declare her herbal remedies to be witchcraft.",
+            "cliffhanger": "Juliana is violently shoved into a damp wet cell and locked inside.",
+            "why": "It combines tense high-stakes dialogue framing Juliana for witchcraft with physical action as she is locked in the dungeon.",
+            "rank_reason": "The focus on the witchcraft accusation adds a new layer of external pressure on the protagonist, keeping the stakes consistently high.",
+            "scores": {
+                "hook": 8.5,
+                "cliffhanger": 8.0,
+                "standalone": 8.0,
+                "final": 8.2
+            },
+            "weakness": "The middle section relies heavily on rapid back-and-forth dialogue before the physical shove.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 304
+        },
+        {
+            "promo_id": 39,
+            "rank": 9,
+            "segments": [
+                {
+                    "episode": 31,
+                    "start_event_id": "E31-071",
+                    "end_event_id": "E31-086",
+                    "start": "02:11.0",
+                    "end": "02:35.5",
+                    "start_s": 131.0,
+                    "end_s": 155.5
+                }
+            ],
+            "duration_s": 24.5,
+            "hook": "Catherine screams 'Enough!' as she begins burning Juliana's mother's book with a hot iron.",
+            "cliffhanger": "A searing iron stops inches from Juliana's eyes as she recoils in raw terror.",
+            "why": "This clip has high physical stakes and clear emotional distress, making it a very effective scroll-stopper.",
+            "rank_reason": "The visceral nature of this clip serves as a strong visual scroll-stopper that highlights the protagonist's vulnerability.",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 9.0,
+                "standalone": 7.0,
+                "final": 8.2
+            },
+            "weakness": "The significance of the book requires a small amount of viewer inference regarding Juliana's mother.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 309
+        },
+        {
+            "promo_id": 40,
+            "rank": 10,
+            "segments": [
+                {
+                    "episode": 36,
+                    "start_event_id": "E36-085",
+                    "end_event_id": "E36-117",
+                    "start": "02:16.0",
+                    "end": "03:12.5",
+                    "start_s": 136.0,
+                    "end_s": 192.5
+                }
+            ],
+            "duration_s": 56.5,
+            "hook": "Alexander's mother delivers a shocking line that Juliana is to be executed.",
+            "cliffhanger": "Alexander begins a chilling vow of revenge but gets cut off mid-sentence.",
+            "why": "Starts instantly with maximum stakes and builds up to a menacing, interrupted vow of vengeance.",
+            "rank_reason": "This final clip uses a high-stakes execution threat to leave the audience wanting to see the resolution of the show's main conflict.",
+            "scores": {
+                "hook": 8.5,
+                "cliffhanger": 8.5,
+                "standalone": 7.0,
+                "final": 8.2
+            },
+            "weakness": "New viewers might need slight context on the identity of Rupert and Catherine.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 322
+        },
+        {
+            "promo_id": 41,
+            "rank": 11,
+            "segments": [
+                {
+                    "episode": 46,
+                    "start_event_id": "E46-034",
+                    "end_event_id": "E46-055",
+                    "start": "00:58.5",
+                    "end": "01:40.7",
+                    "start_s": 58.5,
+                    "end_s": 100.7
+                }
+            ],
+            "duration_s": 42.2,
+            "hook": "Juliana fiercely declares she didn't ask the church for permission to survive and won't ask it for permission to love.",
+            "cliffhanger": "The High Priest threatens to undo her entire three-year marriage in a single hearing.",
+            "why": "The lead actress gives a powerful, defiant performance that makes the viewer root for her against the corrupt authority.",
+            "rank_reason": "Rank 11: final score 8.2, strongest on hook (9.0).",
+            "scores": {
+                "hook": 9.0,
+                "cliffhanger": 8.0,
+                "standalone": 7.0,
+                "final": 8.2
+            },
+            "weakness": "The dialogue mentions being 'chained' and 'unworthy,' which refers to previous episodes a new viewer hasn't seen.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 350
+        },
+        {
+            "promo_id": 42,
+            "rank": 12,
+            "segments": [
+                {
+                    "episode": 12,
+                    "start_event_id": "E12-002",
+                    "end_event_id": "E12-032",
+                    "start": "00:00.5",
+                    "end": "00:46.7",
+                    "start_s": 0.5,
+                    "end_s": 46.7
+                }
+            ],
+            "duration_s": 46.2,
+            "hook": "A constable attempts to arrest Alexander for theft while Juliana fiercely steps in to defend him.",
+            "cliffhanger": "Clarissa ominously tells Juliana she will give her an escape, but wants to see her crawl first.",
+            "why": "Starts immediately with high-stakes arrest drama and ends on a chilling, unresolved villainous demand.",
+            "rank_reason": "Rank 12: final score 8.1, strongest on cliffhanger (8.5).",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 8.5,
+                "standalone": 7.5,
+                "final": 8.1
+            },
+            "weakness": "The middle section bickers slightly long over the pocket watch evidence.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 254
+        },
+        {
+            "promo_id": 43,
+            "rank": 13,
+            "segments": [
+                {
+                    "episode": 13,
+                    "start_event_id": "E13-026",
+                    "end_event_id": "E13-058",
+                    "start": "00:45.8",
+                    "end": "01:26.1",
+                    "start_s": 45.8,
+                    "end_s": 86.1
+                }
+            ],
+            "duration_s": 40.3,
+            "hook": "Juliana drops to her knees before razor-sharp blackthorn briars while her manacled husband screams for her to stop.",
+            "cliffhanger": "Juliana screams in agony as blackthorn spines cut into her cheek while Alexander desperately tries to break free from his captors.",
+            "why": "It leaps directly into high-stakes physical agony and intense emotional urgency that keeps viewers hooked.",
+            "rank_reason": "Rank 13: final score 8.1, strongest on cliffhanger (8.5).",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 8.5,
+                "standalone": 7.5,
+                "final": 8.1
+            },
+            "weakness": "Viewers do not see the prior emotional argument explaining why she is risking her life for his signet ring.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 257
+        },
+        {
+            "promo_id": 44,
+            "rank": 14,
+            "segments": [
+                {
+                    "episode": 30,
+                    "start_event_id": "E30-018",
+                    "end_event_id": "E30-047",
+                    "start": "00:33.4",
+                    "end": "01:33.4",
+                    "start_s": 33.4,
+                    "end_s": 93.4
+                }
+            ],
+            "duration_s": 60.0,
+            "hook": "An elder nobleman pins Rupert against a wall with his cane while demanding they destroy their prisoner.",
+            "cliffhanger": "The elder nobleman chillingly confirms that framing Juliana for witchcraft will carry a capital sentence.",
+            "why": "It opens with immediate physical aggression and builds a terrifying, high-stakes plot against the heroine.",
+            "rank_reason": "Rank 14: final score 8.1, strongest on cliffhanger (8.5).",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 8.5,
+                "standalone": 7.5,
+                "final": 8.1
+            },
+            "weakness": "It consists entirely of dialogue between villains without showing Juliana herself.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 307
+        },
+        {
+            "promo_id": 45,
+            "rank": 15,
+            "segments": [
+                {
+                    "episode": 41,
+                    "start_event_id": "E41-034",
+                    "end_event_id": "E41-052",
+                    "start": "00:58.0",
+                    "end": "01:33.8",
+                    "start_s": 58.0,
+                    "end_s": 93.8
+                }
+            ],
+            "duration_s": 35.8,
+            "hook": "A defiant woman in chains mocks her captors for needing an entire chapel to feel powerful over her.",
+            "cliffhanger": "A massive explosion shatters the cathedral doors as silhouetted armed figures emerge through the smoke.",
+            "why": "This clip has a perfect structure for a promo, moving from high-tension dialogue to a literal explosive climax that changes the power dynamic.",
+            "rank_reason": "Rank 15: final score 8.1, strongest on cliffhanger (9.5).",
+            "scores": {
+                "hook": 7.5,
+                "cliffhanger": 9.5,
+                "standalone": 6.5,
+                "final": 8.1
+            },
+            "weakness": "The initial dialogue requires the viewer to quickly grasp that the woman is a prisoner in a high-society setting.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 334
+        },
+        {
+            "promo_id": 46,
+            "rank": 16,
+            "segments": [
+                {
+                    "episode": 27,
+                    "start_event_id": "E27-012",
+                    "end_event_id": "E27-028",
+                    "start": "00:17.2",
+                    "end": "00:51.8",
+                    "start_s": 17.2,
+                    "end_s": 51.8
+                }
+            ],
+            "duration_s": 34.6,
+            "hook": "The Dowager Duchess identifies a mysterious ring as the Ashbourne crest.",
+            "cliffhanger": "The doors burst open just as the Duchess asks for the name of Juliana's husband.",
+            "why": "It perfectly captures a massive plot reveal (the ring) and cuts at the exact moment of maximum tension during an interrogation.",
+            "rank_reason": "Rank 16: final score 8.0, strongest on cliffhanger (9.0).",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 9.0,
+                "standalone": 6.0,
+                "final": 8.0
+            },
+            "weakness": "A new viewer might not immediately grasp why the ring is so significant without the broader context of Alexander's identity.",
+            "failure_tags": [
+                "needs_context"
+            ],
+            "source": "llm",
+            "candidate_id": 299
+        },
+        {
+            "promo_id": 47,
+            "rank": 17,
+            "segments": [
+                {
+                    "episode": 45,
+                    "start_event_id": "E45-050",
+                    "end_event_id": "E45-074",
+                    "start": "01:11.5",
+                    "end": "02:01.8",
+                    "start_s": 71.5,
+                    "end_s": 121.75
+                }
+            ],
+            "duration_s": 50.25,
+            "hook": "Alexander triumphantly proclaims Juliana as the Duchess of Ashburton before the entire nobility.",
+            "cliffhanger": "The High Priest declares the marriage invalid and Juliana not the lawful wife as her rival smirks.",
+            "why": "This clip perfectly captures the 'reversal of fortune' trope, moving from a moment of ultimate triumph to a crushing legal blow.",
+            "rank_reason": "Rank 17: final score 8.0, strongest on cliffhanger (9.0).",
+            "scores": {
+                "hook": 7.0,
+                "cliffhanger": 9.0,
+                "standalone": 8.0,
+                "final": 8.0
+            },
+            "weakness": "The opening line starts mid-proclamation, which might feel slightly abrupt to a scrolling viewer.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 346
+        },
+        {
+            "promo_id": 48,
+            "rank": 18,
+            "segments": [
+                {
+                    "episode": 28,
+                    "start_event_id": "E28-053",
+                    "end_event_id": "E28-068",
+                    "start": "01:10.8",
+                    "end": "01:33.1",
+                    "start_s": 70.8,
+                    "end_s": 93.1
+                }
+            ],
+            "duration_s": 22.3,
+            "hook": "Catherine violently rips a silver locket off Juliana's neck while she cries out.",
+            "cliffhanger": "Catherine opens the mysterious book and murmurs Juliana's name right before the cut.",
+            "why": "Starts with instant violent conflict and ends right on the brink of secret discovery.",
+            "rank_reason": "Rank 18: final score 7.9, strongest on hook (8.5).",
+            "scores": {
+                "hook": 8.5,
+                "cliffhanger": 8.0,
+                "standalone": 6.5,
+                "final": 7.9
+            },
+            "weakness": "Lacks broader context regarding why Juliana is being stripped of her heirlooms and accused of witchcraft.",
+            "failure_tags": [
+                "needs_context"
+            ],
+            "source": "llm",
+            "candidate_id": 303
+        },
+        {
+            "promo_id": 49,
+            "rank": 19,
+            "segments": [
+                {
+                    "episode": 15,
+                    "start_event_id": "E15-034",
+                    "end_event_id": "E15-055",
+                    "start": "00:47.4",
+                    "end": "01:26.0",
+                    "start_s": 47.4,
+                    "end_s": 86.0
+                }
+            ],
+            "duration_s": 38.6,
+            "hook": "A woman is violently shoved to the ground, crashing onto a stone path as blood seeps through her bandages.",
+            "cliffhanger": "A thug challenges the scarred hero to a fight after he steps in to protect his wife.",
+            "why": "This clip has a strong emotional arc, moving from the protagonist's victimization to the hero's dramatic intervention.",
+            "rank_reason": "Rank 19: final score 7.8, strongest on standalone (9.0).",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 7.0,
+                "standalone": 9.0,
+                "final": 7.8
+            },
+            "weakness": "The cliffhanger is a verbal challenge rather than a physical action beat, which can feel slightly static.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 263
+        },
+        {
+            "promo_id": 50,
+            "rank": 20,
+            "segments": [
+                {
+                    "episode": 37,
+                    "start_event_id": "E37-063",
+                    "end_event_id": "E37-074",
+                    "start": "01:53.6",
+                    "end": "02:21.3",
+                    "start_s": 113.6,
+                    "end_s": 141.3
+                }
+            ],
+            "duration_s": 27.7,
+            "hook": "The clip opens with a passionate cry of defiance from a woman in chains.",
+            "cliffhanger": "Clarissa promises that the whole county will watch Juliana pay for her defiance.",
+            "why": "This is the strongest clip because it summarizes Juliana's 'crimes'\u2014marrying a nobody and healing peasants\u2014giving new viewers all the context they need.",
+            "rank_reason": "Rank 20: final score 7.8, strongest on standalone (9.0).",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 7.0,
+                "standalone": 9.0,
+                "final": 7.8
+            },
+            "weakness": "The transition between the dungeon and the drawing room is a bit jarring.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 435
+        },
+        {
+            "promo_id": 51,
+            "rank": 21,
+            "segments": [
+                {
+                    "episode": 11,
+                    "start_event_id": "E11-052",
+                    "end_event_id": "E11-084",
+                    "start": "00:58.0",
+                    "end": "01:46.9",
+                    "start_s": 58.0,
+                    "end_s": 106.9
+                }
+            ],
+            "duration_s": 48.9,
+            "hook": "Juliana desperately begs the Constable not to destroy her late mother's medicines.",
+            "cliffhanger": "Gerald gloats in victory as the Constable pulls the planted gold watch from Alexander's coat.",
+            "why": "High emotional stakes lead up to a dramatic framed-crime reveal.",
+            "rank_reason": "Rank 21: final score 7.7, strongest on cliffhanger (8.5).",
+            "scores": {
+                "hook": 7.0,
+                "cliffhanger": 8.5,
+                "standalone": 7.5,
+                "final": 7.7
+            },
+            "weakness": "Starts abruptly in the middle of a room search.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 251
+        },
+        {
+            "promo_id": 52,
+            "rank": 22,
+            "segments": [
+                {
+                    "episode": 3,
+                    "start_event_id": "E03-007",
+                    "end_event_id": "E03-052",
+                    "start": "00:08.8",
+                    "end": "01:03.8",
+                    "start_s": 8.8,
+                    "end_s": 63.8
+                }
+            ],
+            "duration_s": 55.0,
+            "hook": "Juliana bitterly accuses her rival of stealing her wedding day.",
+            "cliffhanger": "Guards forcefully drag a screaming Juliana out of the cathedral as she desperately cries for help.",
+            "why": "Features strong emotional conflict and family betrayal that ends on an intense high-distress moment.",
+            "rank_reason": "Rank 22: final score 7.6, strongest on cliffhanger (8.5).",
+            "scores": {
+                "hook": 6.5,
+                "cliffhanger": 8.5,
+                "standalone": 8.0,
+                "final": 7.6
+            },
+            "weakness": "Takes too long with verbal bickering before reaching the physical escalation.",
+            "failure_tags": [
+                "long_setup"
+            ],
+            "source": "llm",
+            "candidate_id": 229
+        },
+        {
+            "promo_id": 53,
+            "rank": 23,
+            "segments": [
+                {
+                    "episode": 35,
+                    "start_event_id": "E35-064",
+                    "end_event_id": "E35-072",
+                    "start": "02:14.0",
+                    "end": "02:37.5",
+                    "start_s": 134.0,
+                    "end_s": 157.5
+                }
+            ],
+            "duration_s": 23.5,
+            "hook": "Alexander storms over in a rage declaring his men's ambush was no accident.",
+            "cliffhanger": "Alexander reveals the men who tried to kill him are the ones currently ruling Ashwood.",
+            "why": "High energy delivery with a powerful villain reveal that creates instant plot tension.",
+            "rank_reason": "Rank 23: final score 7.6, strongest on cliffhanger (8.0).",
+            "scores": {
+                "hook": 7.5,
+                "cliffhanger": 8.0,
+                "standalone": 7.0,
+                "final": 7.6
+            },
+            "weakness": "Does not feature the main heroine Lady Juliana or her urgent dungeon plight.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 320
+        },
+        {
+            "promo_id": 54,
+            "rank": 24,
+            "segments": [
+                {
+                    "episode": 9,
+                    "start_event_id": "E09-003",
+                    "end_event_id": "E09-033",
+                    "start": "00:02.0",
+                    "end": "00:42.8",
+                    "start_s": 2.0,
+                    "end_s": 42.8
+                }
+            ],
+            "duration_s": 40.8,
+            "hook": "Frantic pounding shakes the cottage door, prompting Alexander to investigate defensively.",
+            "cliffhanger": "The mother begs Juliana to save her feverish child as Alexander pours boiling water to prepare the cure.",
+            "why": "Starts with an alarming door-pound hook and cuts off mid-remedy during peak emotional desperation.",
+            "rank_reason": "Rank 24: final score 7.5, strongest on cliffhanger (8.0).",
+            "scores": {
+                "hook": 7.0,
+                "cliffhanger": 8.0,
+                "standalone": 7.5,
+                "final": 7.5
+            },
+            "weakness": "Spends a considerable portion of time reading through the herbal book before the stakes feel critical.",
+            "failure_tags": [
+                "long_setup"
+            ],
+            "source": "llm",
+            "candidate_id": 247
+        },
+        {
+            "promo_id": 55,
+            "rank": 25,
+            "segments": [
+                {
+                    "episode": 1,
+                    "start_event_id": "E01-032",
+                    "end_event_id": "E01-061",
+                    "start": "00:46.8",
+                    "end": "01:30.9",
+                    "start_s": 46.8,
+                    "end_s": 90.9
+                }
+            ],
+            "duration_s": 44.1,
+            "hook": "A devastated bride accuses her family of letting her dress in her mother's gown for a sham wedding.",
+            "cliffhanger": "Juliana's father refuses to look at her or speak as she begs for his help.",
+            "why": "The emotional weight of the father's rejection adds a layer of cruelty beyond just the groom's betrayal.",
+            "rank_reason": "Rank 25: final score 7.4, strongest on cliffhanger (8.0); episode 1 sends viewers to the show's start.",
+            "scores": {
+                "hook": 7.0,
+                "cliffhanger": 8.0,
+                "standalone": 7.0,
+                "final": 7.4
+            },
+            "weakness": "It relies heavily on the viewer understanding the betrayal that just happened.",
+            "failure_tags": [
+                "needs_context"
+            ],
+            "source": "llm",
+            "candidate_id": 223
+        },
+        {
+            "promo_id": 56,
+            "rank": 26,
+            "segments": [
+                {
+                    "episode": 26,
+                    "start_event_id": "E26-035",
+                    "end_event_id": "E26-049",
+                    "start": "01:27.0",
+                    "end": "01:55.8",
+                    "start_s": 87.0,
+                    "end_s": 115.8
+                }
+            ],
+            "duration_s": 28.8,
+            "hook": "A bedridden woman gasps in shock while staring at a mysterious ring on a maid's hand.",
+            "cliffhanger": "The Duchess frantically demands to know the origin of the ring as she grips Juliana's arm.",
+            "why": "The mystery of the ring creates an immediate hook and a compelling reason to watch the next episode to see the connection revealed.",
+            "rank_reason": "Rank 26: final score 7.4, strongest on cliffhanger (9.0).",
+            "scores": {
+                "hook": 6.0,
+                "cliffhanger": 9.0,
+                "standalone": 7.0,
+                "final": 7.4
+            },
+            "weakness": "The first three seconds are a bit slow as they rely on the viewer noticing the hand placement before the gasp.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 295
+        },
+        {
+            "promo_id": 57,
+            "rank": 27,
+            "segments": [
+                {
+                    "episode": 30,
+                    "start_event_id": "E30-063",
+                    "end_event_id": "E30-071",
+                    "start": "02:05.5",
+                    "end": "02:31.2",
+                    "start_s": 125.5,
+                    "end_s": 151.21
+                }
+            ],
+            "duration_s": 25.71,
+            "hook": "Catherine gleefully proclaims that Juliana will hang to the cheers of the town.",
+            "cliffhanger": "The video cuts to a tear-stained Juliana shivering in her dark wet cell as her fate is sealed.",
+            "why": "It pairs dramatic villainous dialogue directly with a poignant visual cut of the heroine suffering in prison.",
+            "rank_reason": "Rank 27: final score 7.4, strongest on cliffhanger (8.0).",
+            "scores": {
+                "hook": 7.5,
+                "cliffhanger": 8.0,
+                "standalone": 6.0,
+                "final": 7.4
+            },
+            "weakness": "The short runtime cuts out the explanatory dialogue of how the villains plan to frame her.",
+            "failure_tags": [
+                "needs_context"
+            ],
+            "source": "rule",
+            "candidate_id": 420
+        },
+        {
+            "promo_id": 58,
+            "rank": 28,
+            "segments": [
+                {
+                    "episode": 33,
+                    "start_event_id": "E33-085",
+                    "end_event_id": "E33-095",
+                    "start": "02:20.5",
+                    "end": "02:41.8",
+                    "start_s": 140.5,
+                    "end_s": 161.8
+                }
+            ],
+            "duration_s": 21.3,
+            "hook": "A maid wails in torment, screaming that she never called the woman a witch.",
+            "cliffhanger": "The maid collapses in total despair, whispering an apology to the woman she is about to betray.",
+            "why": "The emotional intensity is very high and the apology creates a strong sense of impending doom for the protagonist.",
+            "rank_reason": "Rank 28: final score 7.4, strongest on cliffhanger (8.0).",
+            "scores": {
+                "hook": 7.0,
+                "cliffhanger": 8.0,
+                "standalone": 7.0,
+                "final": 7.4
+            },
+            "weakness": "Requires the viewer to understand who Lady Juliana is to feel the full weight of the apology.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 316
+        },
+        {
+            "promo_id": 59,
+            "rank": 29,
+            "segments": [
+                {
+                    "episode": 43,
+                    "start_event_id": "E43-005",
+                    "end_event_id": "E43-030",
+                    "start": "00:03.9",
+                    "end": "00:34.8",
+                    "start_s": 3.9,
+                    "end_s": 34.8
+                }
+            ],
+            "duration_s": 30.9,
+            "hook": "A nobleman frantically screams for the arrest of an imposter who stands perfectly calm.",
+            "cliffhanger": "Alexander presents a top-secret War Office dossier and commands the official to read the first entry.",
+            "why": "The power dynamic shift is immediate and satisfying as the guards defy the villain to salute the true Duke.",
+            "rank_reason": "Rank 29: final score 7.4, strongest on hook (8.0).",
+            "scores": {
+                "hook": 8.0,
+                "cliffhanger": 7.0,
+                "standalone": 7.0,
+                "final": 7.4
+            },
+            "weakness": "The middle section with the guard's dialogue slows the momentum slightly before the dossier reveal.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 340
+        },
+        {
+            "promo_id": 60,
+            "rank": 30,
+            "segments": [
+                {
+                    "episode": 47,
+                    "start_event_id": "E47-027",
+                    "end_event_id": "E47-053",
+                    "start": "00:56.8",
+                    "end": "01:41.3",
+                    "start_s": 56.8,
+                    "end_s": 101.3
+                }
+            ],
+            "duration_s": 44.5,
+            "hook": "Lady Ashbourne furiously demands that the destitute and disgraced Catherine be cast into the road.",
+            "cliffhanger": "Juliana chillingly demands that her former tormentor stay as a scullery maid.",
+            "why": "High dramatic tension as the tables completely turn on a narcissistic villain.",
+            "rank_reason": "Rank 30: final score 7.4, strongest on standalone (8.0).",
+            "scores": {
+                "hook": 7.5,
+                "cliffhanger": 7.0,
+                "standalone": 8.0,
+                "final": 7.4
+            },
+            "weakness": "Cuts off right as the power dynamic shifts without a major twist punchline.",
+            "failure_tags": [],
+            "source": "llm",
+            "candidate_id": 353
+        }
+    ]
+}

@@ -41,6 +41,12 @@ class LLMClient(Protocol):
 
 class BaseLLMClient:
     model = "base"
+
+    @property
+    def cache_model(self) -> str:
+        """Model name in the cache key. Gemini uses only the primary model, so editing the
+        fallback list does not throw away cached answers."""
+        return self.model
     backoff = (2, 4, 8, 16)  # seconds between tries; 5 tries max
 
     def __init__(self, session_factory: sessionmaker[Session], rpm: int = 0, sleep=time.sleep):
@@ -60,7 +66,7 @@ class BaseLLMClient:
     def generate(self, task: str, prompt_version: str, variables: dict, schema: type[BaseModel],
                  run_id: int | None = None) -> BaseModel:
         prompt = load_prompt(task, prompt_version).render(variables)
-        key = cache_key(self.model, task, prompt_version, prompt)
+        key = cache_key(self.cache_model, task, prompt_version, prompt)
         if (hit := self.cache.get(key)) is not None:
             try:
                 out = schema.model_validate_json(hit)
@@ -136,11 +142,15 @@ class GeminiClient(BaseLLMClient):
 
         keys = [api_keys] if isinstance(api_keys, str) else list(api_keys)
         self.model_list = [models] if isinstance(models, str) else list(models)
-        self.model = ",".join(self.model_list)  # part of the cache key
+        self.model = ",".join(self.model_list)
         self.router = KeyRouter(keys, rpm, clock=clock, sleep=sleep)
         self.picker = ModelPicker(self.model_list, clock=clock)
         http = types.HttpOptions(timeout=int(timeout_s * 1000))
         self.clients = {s.index: genai.Client(api_key=s.key, http_options=http) for s in self.router.slots}
+
+    @property
+    def cache_model(self) -> str:
+        return self.model_list[0]
 
     def _request(self, slot: KeySlot, model: str, prompt, schema, temperature):
         """One HTTP call; kept separate so tests can stub it."""

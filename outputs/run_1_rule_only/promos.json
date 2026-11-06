@@ -1,0 +1,907 @@
+{
+    "run_id": 1,
+    "status": "done",
+    "count": 30,
+    "promos": [
+        {
+            "promo_id": 1,
+            "rank": 1,
+            "segments": [
+                {
+                    "episode": 26,
+                    "start_event_id": "E26-026",
+                    "end_event_id": "E26-047",
+                    "start": "00:56.0",
+                    "end": "01:50.9",
+                    "start_s": 56.0,
+                    "end_s": 110.9
+                }
+            ],
+            "duration_s": 54.9,
+            "hook": "DOWAGER DUCHESS: \"Rupert and Catherine want me dead. They are poisoning me in my own bed, aren't they?\"",
+            "cliffhanger": "DOWAGER DUCHESS: \"Do not move!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 1: final score 7.52, strongest on cliffhanger (8.2).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 8.2,
+                "standalone": 7.0,
+                "final": 7.52
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 62
+        },
+        {
+            "promo_id": 2,
+            "rank": 2,
+            "segments": [
+                {
+                    "episode": 28,
+                    "start_event_id": "E28-080",
+                    "end_event_id": "E28-094",
+                    "start": "01:51.1",
+                    "end": "02:14.5",
+                    "start_s": 111.1,
+                    "end_s": 134.5
+                }
+            ],
+            "duration_s": 23.4,
+            "hook": "CATHERINE: \"...because no respectable man would have her.\"",
+            "cliffhanger": "CATHERINE: \"Then perhaps you can explain every page to the magistrate...\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 2: final score 7.28, strongest on cliffhanger (7.5).",
+            "scores": {
+                "hook": 7.2,
+                "cliffhanger": 7.5,
+                "standalone": 7.0,
+                "final": 7.28
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 67
+        },
+        {
+            "promo_id": 3,
+            "rank": 3,
+            "segments": [
+                {
+                    "episode": 27,
+                    "start_event_id": "E27-048",
+                    "end_event_id": "E27-081",
+                    "start": "01:18.1",
+                    "end": "02:08.7",
+                    "start_s": 78.1,
+                    "end_s": 128.7
+                }
+            ],
+            "duration_s": 50.6,
+            "hook": "LADY CATHERINE: \"Who permitted you to give medicine to the Duchess?\"",
+            "cliffhanger": "LADY CATHERINE: \"She admits she has been giving the Duchess poison in secret!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 3: final score 7.08, strongest on hook (7.1).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 7.1,
+                "standalone": 7.0,
+                "final": 7.08
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 64
+        },
+        {
+            "promo_id": 4,
+            "rank": 4,
+            "segments": [
+                {
+                    "episode": 29,
+                    "start_event_id": "E29-034",
+                    "end_event_id": "E29-067",
+                    "start": "00:53.8",
+                    "end": "01:45.6",
+                    "start_s": 53.8,
+                    "end_s": 105.6
+                }
+            ],
+            "duration_s": 51.8,
+            "hook": "CATHERINE: \"...no one will remember what was written inside.\"",
+            "cliffhanger": "JULIANA: \"I saved the Duchess!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 4: final score 7.08, strongest on cliffhanger (8.2).",
+            "scores": {
+                "hook": 6.0,
+                "cliffhanger": 8.2,
+                "standalone": 7.0,
+                "final": 7.08
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 70
+        },
+        {
+            "promo_id": 5,
+            "rank": 5,
+            "segments": [
+                {
+                    "episode": 45,
+                    "start_event_id": "E45-019",
+                    "end_event_id": "E45-047",
+                    "start": "00:22.9",
+                    "end": "01:10.8",
+                    "start_s": 22.9,
+                    "end_s": 70.8
+                }
+            ],
+            "duration_s": 47.9,
+            "hook": "JULIANA: \"You're the Duke?\"",
+            "cliffhanger": "CATHERINE: \"Wife?!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 5: final score 7.08, strongest on hook (7.1).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 7.1,
+                "standalone": 7.0,
+                "final": 7.08
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 112
+        },
+        {
+            "promo_id": 6,
+            "rank": 6,
+            "segments": [
+                {
+                    "episode": 38,
+                    "start_event_id": "E38-028",
+                    "end_event_id": "E38-054",
+                    "start": "00:43.2",
+                    "end": "01:24.3",
+                    "start_s": 43.2,
+                    "end_s": 84.3
+                }
+            ],
+            "duration_s": 41.1,
+            "hook": "JULIANA: \"Do you know they condemned me?\"",
+            "cliffhanger": "JULIANA: \"Alexander...\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 6: final score 7.0, strongest on hook (7.1).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 6.9,
+                "standalone": 7.0,
+                "final": 7.0
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 96
+        },
+        {
+            "promo_id": 7,
+            "rank": 7,
+            "segments": [
+                {
+                    "episode": 11,
+                    "start_event_id": "E11-020",
+                    "end_event_id": "E11-055",
+                    "start": "00:20.9",
+                    "end": "01:03.9",
+                    "start_s": 20.9,
+                    "end_s": 63.9
+                }
+            ],
+            "duration_s": 43.0,
+            "hook": "GERALD: \"The last time I came here.\"",
+            "cliffhanger": "JULIANA: \"Please! There is nothing here!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 7: final score 6.98, strongest on hook (7.2).",
+            "scores": {
+                "hook": 7.2,
+                "cliffhanger": 7.1,
+                "standalone": 6.3,
+                "final": 6.98
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 25
+        },
+        {
+            "promo_id": 8,
+            "rank": 8,
+            "segments": [
+                {
+                    "episode": 15,
+                    "start_event_id": "E15-009",
+                    "end_event_id": "E15-031",
+                    "start": "00:07.6",
+                    "end": "00:46.5",
+                    "start_s": 7.6,
+                    "end_s": 46.5
+                }
+            ],
+            "duration_s": 38.9,
+            "hook": "Juliana bursts through the cottage doorway, her hands wrapped in clean white bandages, freezing in horror at the destruction.",
+            "cliffhanger": "THUG WITH CAP: \"Get out of the way!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 8: final score 6.98, strongest on hook (7.2).",
+            "scores": {
+                "hook": 7.2,
+                "cliffhanger": 7.1,
+                "standalone": 6.3,
+                "final": 6.98
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 35
+        },
+        {
+            "promo_id": 9,
+            "rank": 9,
+            "segments": [
+                {
+                    "episode": 35,
+                    "start_event_id": "E35-041",
+                    "end_event_id": "E35-057",
+                    "start": "01:29.8",
+                    "end": "02:05.8",
+                    "start_s": 89.8,
+                    "end_s": 125.8
+                }
+            ],
+            "duration_s": 36.0,
+            "hook": "ALEXANDER'S MOTHER: \"A traitor?\"",
+            "cliffhanger": "ALEXANDER'S MOTHER: \"Then why did they never tell us?\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 9: final score 6.92, strongest on hook (7.1).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 6.7,
+                "standalone": 7.0,
+                "final": 6.92
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 87
+        },
+        {
+            "promo_id": 10,
+            "rank": 10,
+            "segments": [
+                {
+                    "episode": 18,
+                    "start_event_id": "E18-031",
+                    "end_event_id": "E18-047",
+                    "start": "00:56.2",
+                    "end": "01:29.8",
+                    "start_s": 56.2,
+                    "end_s": 89.8
+                }
+            ],
+            "duration_s": 33.6,
+            "hook": "Juliana spots the book and halts abruptly, pointing back toward the burning desk.",
+            "cliffhanger": "ALEXANDER: \"Down!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 10: final score 6.8, strongest on cliffhanger (7.5).",
+            "scores": {
+                "hook": 6.0,
+                "cliffhanger": 7.5,
+                "standalone": 7.0,
+                "final": 6.8
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 41
+        },
+        {
+            "promo_id": 11,
+            "rank": 11,
+            "segments": [
+                {
+                    "episode": 1,
+                    "start_event_id": "E01-050",
+                    "end_event_id": "E01-082",
+                    "start": "01:13.1",
+                    "end": "01:59.3",
+                    "start_s": 73.1,
+                    "end_s": 119.3
+                }
+            ],
+            "duration_s": 46.2,
+            "hook": "LADY JULIANA: \"How long?\"",
+            "cliffhanger": "LADY JULIANA: \"So that is what I was worth to you?\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 11: final score 6.76, strongest on standalone (8.0); episode 1 sends viewers to the show's start.",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 5.8,
+                "standalone": 8.0,
+                "final": 6.76
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 1
+        },
+        {
+            "promo_id": 12,
+            "rank": 12,
+            "segments": [
+                {
+                    "episode": 23,
+                    "start_event_id": "E23-030",
+                    "end_event_id": "E23-043",
+                    "start": "01:00.8",
+                    "end": "01:24.3",
+                    "start_s": 60.8,
+                    "end_s": 84.3
+                }
+            ],
+            "duration_s": 23.5,
+            "hook": "PRUDENCE: \"What is it?\"",
+            "cliffhanger": "PRUDENCE: \"Poison?\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 12: final score 6.76, strongest on cliffhanger (7.5).",
+            "scores": {
+                "hook": 5.9,
+                "cliffhanger": 7.5,
+                "standalone": 7.0,
+                "final": 6.76
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 55
+        },
+        {
+            "promo_id": 13,
+            "rank": 13,
+            "segments": [
+                {
+                    "episode": 28,
+                    "start_event_id": "E28-015",
+                    "end_event_id": "E28-029",
+                    "start": "00:15.3",
+                    "end": "00:37.7",
+                    "start_s": 15.3,
+                    "end_s": 37.7
+                }
+            ],
+            "duration_s": 22.4,
+            "hook": "JULIANA: \"I did not poison her! Look at her eyes, the fever has broken!\"",
+            "cliffhanger": "DOWAGER DUCHESS: \"I know what happened to me!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 13: final score 6.76, strongest on hook (7.2).",
+            "scores": {
+                "hook": 7.2,
+                "cliffhanger": 6.2,
+                "standalone": 7.0,
+                "final": 6.76
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 68
+        },
+        {
+            "promo_id": 14,
+            "rank": 14,
+            "segments": [
+                {
+                    "episode": 36,
+                    "start_event_id": "E36-072",
+                    "end_event_id": "E36-102",
+                    "start": "01:57.5",
+                    "end": "02:47.1",
+                    "start_s": 117.5,
+                    "end_s": 167.1
+                }
+            ],
+            "duration_s": 49.6,
+            "hook": "ALEXANDER: \"You told them the truth!\"",
+            "cliffhanger": "ALEXANDER'S MOTHER: \"Alexander, you cannot go back there alone!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 14: final score 6.76, strongest on hook (7.2).",
+            "scores": {
+                "hook": 7.2,
+                "cliffhanger": 6.2,
+                "standalone": 7.0,
+                "final": 6.76
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 90
+        },
+        {
+            "promo_id": 15,
+            "rank": 15,
+            "segments": [
+                {
+                    "episode": 46,
+                    "start_event_id": "E46-043",
+                    "end_event_id": "E46-055",
+                    "start": "01:16.8",
+                    "end": "01:40.7",
+                    "start_s": 76.8,
+                    "end_s": 100.7
+                }
+            ],
+            "duration_s": 23.9,
+            "hook": "JULIANA: \"A church chained me.\"",
+            "cliffhanger": "HIGH PRIEST: \"And I have the power to undo in one hearing what took you three years to steal!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 15: final score 6.76, strongest on hook (7.2).",
+            "scores": {
+                "hook": 7.2,
+                "cliffhanger": 6.2,
+                "standalone": 7.0,
+                "final": 6.76
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 115
+        },
+        {
+            "promo_id": 16,
+            "rank": 16,
+            "segments": [
+                {
+                    "episode": 2,
+                    "start_event_id": "E02-055",
+                    "end_event_id": "E02-070",
+                    "start": "01:14.4",
+                    "end": "01:43.0",
+                    "start_s": 74.4,
+                    "end_s": 103.0
+                }
+            ],
+            "duration_s": 28.6,
+            "hook": "LADY JULIANA: \"Dignity?\"",
+            "cliffhanger": "LADY JULIANA: \"I may leave this chapel without a husband...\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 16: final score 6.68, strongest on hook (7.1).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 6.1,
+                "standalone": 7.0,
+                "final": 6.68
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 3
+        },
+        {
+            "promo_id": 17,
+            "rank": 17,
+            "segments": [
+                {
+                    "episode": 29,
+                    "start_event_id": "E29-007",
+                    "end_event_id": "E29-024",
+                    "start": "00:07.4",
+                    "end": "00:42.0",
+                    "start_s": 7.4,
+                    "end_s": 42.0
+                }
+            ],
+            "duration_s": 34.6,
+            "hook": "JULIANA: \"Catherine! Please! That book is my mother's only legacy!\"",
+            "cliffhanger": "JULIANA: \"You know that is a lie!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 17: final score 6.64, strongest on cliffhanger (7.1).",
+            "scores": {
+                "hook": 6.0,
+                "cliffhanger": 7.1,
+                "standalone": 7.0,
+                "final": 6.64
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 71
+        },
+        {
+            "promo_id": 18,
+            "rank": 18,
+            "segments": [
+                {
+                    "episode": 43,
+                    "start_event_id": "E43-057",
+                    "end_event_id": "E43-074",
+                    "start": "01:09.0",
+                    "end": "01:36.7",
+                    "start_s": 69.0,
+                    "end_s": 96.7
+                }
+            ],
+            "duration_s": 27.7,
+            "hook": "ALEXANDER: \"You sold my men to the enemy.\"",
+            "cliffhanger": "BLOND NOBLEMAN: \"I was told he was dead!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 18: final score 6.64, strongest on cliffhanger (7.1).",
+            "scores": {
+                "hook": 6.0,
+                "cliffhanger": 7.1,
+                "standalone": 7.0,
+                "final": 6.64
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 108
+        },
+        {
+            "promo_id": 19,
+            "rank": 19,
+            "segments": [
+                {
+                    "episode": 16,
+                    "start_event_id": "E16-036",
+                    "end_event_id": "E16-063",
+                    "start": "00:42.5",
+                    "end": "01:23.2",
+                    "start_s": 42.5,
+                    "end_s": 83.19
+                }
+            ],
+            "duration_s": 40.69,
+            "hook": "ALEXANDER: \"Who sent you?\"",
+            "cliffhanger": "Alexander and Juliana gaze deeply into each other's eyes, an unspoken bond forming between them as the ruined garden lies silent beneath the moon.",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 19: final score 6.6, strongest on hook (7.1).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 5.9,
+                "standalone": 7.0,
+                "final": 6.6
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 37
+        },
+        {
+            "promo_id": 20,
+            "rank": 20,
+            "segments": [
+                {
+                    "episode": 36,
+                    "start_event_id": "E36-106",
+                    "end_event_id": "E36-117",
+                    "start": "02:51.6",
+                    "end": "03:12.5",
+                    "start_s": 171.6,
+                    "end_s": 192.5
+                }
+            ],
+            "duration_s": 20.9,
+            "hook": "ALEXANDER: \"They stole my home!\"",
+            "cliffhanger": "ALEXANDER: \"Because before that wedding begins...\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 20: final score 6.6, strongest on cliffhanger (7.0).",
+            "scores": {
+                "hook": 6.0,
+                "cliffhanger": 7.0,
+                "standalone": 7.0,
+                "final": 6.6
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 91
+        },
+        {
+            "promo_id": 21,
+            "rank": 21,
+            "segments": [
+                {
+                    "episode": 13,
+                    "start_event_id": "E13-026",
+                    "end_event_id": "E13-053",
+                    "start": "00:45.8",
+                    "end": "01:23.3",
+                    "start_s": 45.8,
+                    "end_s": 83.3
+                }
+            ],
+            "duration_s": 37.5,
+            "hook": "Juliana drops to her knees in front of the frozen blackthorn branches, steadying her trembling breath.",
+            "cliffhanger": "Juliana continues clawing forward, branches lacerating her arm and cheek.",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 21: final score 6.58, strongest on hook (7.2).",
+            "scores": {
+                "hook": 7.2,
+                "cliffhanger": 6.1,
+                "standalone": 6.3,
+                "final": 6.58
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 30
+        },
+        {
+            "promo_id": 22,
+            "rank": 22,
+            "segments": [
+                {
+                    "episode": 18,
+                    "start_event_id": "E18-071",
+                    "end_event_id": "E18-080",
+                    "start": "02:25.8",
+                    "end": "03:06.8",
+                    "start_s": 145.8,
+                    "end_s": 186.8
+                }
+            ],
+            "duration_s": 41.0,
+            "hook": "JULIANA: \"Why would anyone do this?\"",
+            "cliffhanger": "JULIANA: \"What are you going to do?\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 22: final score 6.56, strongest on cliffhanger (7.0).",
+            "scores": {
+                "hook": 5.9,
+                "cliffhanger": 7.0,
+                "standalone": 7.0,
+                "final": 6.56
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 42
+        },
+        {
+            "promo_id": 23,
+            "rank": 23,
+            "segments": [
+                {
+                    "episode": 25,
+                    "start_event_id": "E25-017",
+                    "end_event_id": "E25-039",
+                    "start": "00:24.0",
+                    "end": "01:02.8",
+                    "start_s": 24.0,
+                    "end_s": 62.8
+                }
+            ],
+            "duration_s": 38.8,
+            "hook": "ALEXANDER: \"Who did this?\"",
+            "cliffhanger": "ALEXANDER: \"The Dowager?\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 23: final score 6.56, strongest on hook (7.1).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 5.8,
+                "standalone": 7.0,
+                "final": 6.56
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 59
+        },
+        {
+            "promo_id": 24,
+            "rank": 24,
+            "segments": [
+                {
+                    "episode": 36,
+                    "start_event_id": "E36-007",
+                    "end_event_id": "E36-017",
+                    "start": "00:09.5",
+                    "end": "00:32.0",
+                    "start_s": 9.5,
+                    "end_s": 32.0
+                }
+            ],
+            "duration_s": 22.5,
+            "hook": "ALEXANDER'S MOTHER: \"Who?\"",
+            "cliffhanger": "ALEXANDER'S MOTHER: \"They gave you to the enemy?\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 24: final score 6.56, strongest on hook (7.1).",
+            "scores": {
+                "hook": 7.1,
+                "cliffhanger": 5.8,
+                "standalone": 7.0,
+                "final": 6.56
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 92
+        },
+        {
+            "promo_id": 25,
+            "rank": 25,
+            "segments": [
+                {
+                    "episode": 3,
+                    "start_event_id": "E03-045",
+                    "end_event_id": "E03-074",
+                    "start": "00:56.3",
+                    "end": "01:28.3",
+                    "start_s": 56.3,
+                    "end_s": 88.3
+                }
+            ],
+            "duration_s": 32.0,
+            "hook": "NOBLE MATRIARCH: \"...and it isn't you.\"",
+            "cliffhanger": "THE FORMER GROOM: \"What are you waiting for?! He's only one man!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 25: final score 6.52, strongest on cliffhanger (7.5).",
+            "scores": {
+                "hook": 6.0,
+                "cliffhanger": 7.5,
+                "standalone": 5.6,
+                "final": 6.52
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 6
+        },
+        {
+            "promo_id": 26,
+            "rank": 26,
+            "segments": [
+                {
+                    "episode": 5,
+                    "start_event_id": "E05-032",
+                    "end_event_id": "E05-056",
+                    "start": "00:54.5",
+                    "end": "01:36.8",
+                    "start_s": 54.5,
+                    "end_s": 96.8
+                }
+            ],
+            "duration_s": 42.3,
+            "hook": "Lady Ashcroft snatches the heavy book away and flings it disdainfully into the rain-soaked courtyard.",
+            "cliffhanger": "GERALD: \"A noblewoman reduced to a beggar's wife!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 26: final score 6.5, strongest on hook (7.8).",
+            "scores": {
+                "hook": 7.8,
+                "cliffhanger": 5.3,
+                "standalone": 6.3,
+                "final": 6.5
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 12
+        },
+        {
+            "promo_id": 27,
+            "rank": 27,
+            "segments": [
+                {
+                    "episode": 43,
+                    "start_event_id": "E43-014",
+                    "end_event_id": "E43-046",
+                    "start": "00:16.2",
+                    "end": "00:56.8",
+                    "start_s": 16.2,
+                    "end_s": 56.8
+                }
+            ],
+            "duration_s": 40.6,
+            "hook": "BLOND NOBLEMAN: \"I am Lord Rupert Ashburn!\"",
+            "cliffhanger": "BLOND NOBLEMAN: \"No...\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 27: final score 6.46, strongest on hook (7.2).",
+            "scores": {
+                "hook": 7.2,
+                "cliffhanger": 5.8,
+                "standalone": 6.3,
+                "final": 6.46
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 109
+        },
+        {
+            "promo_id": 28,
+            "rank": 28,
+            "segments": [
+                {
+                    "episode": 1,
+                    "start_event_id": "E01-009",
+                    "end_event_id": "E01-032",
+                    "start": "00:13.5",
+                    "end": "00:50.3",
+                    "start_s": 13.5,
+                    "end_s": 50.3
+                }
+            ],
+            "duration_s": 36.8,
+            "hook": "LADY JULIANA: \"Why?\"",
+            "cliffhanger": "LADY JULIANA: \"You knew this before I walked through those doors!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 28: final score 6.44, strongest on standalone (8.0); episode 1 sends viewers to the show's start.",
+            "scores": {
+                "hook": 5.9,
+                "cliffhanger": 6.2,
+                "standalone": 8.0,
+                "final": 6.44
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 2
+        },
+        {
+            "promo_id": 29,
+            "rank": 29,
+            "segments": [
+                {
+                    "episode": 44,
+                    "start_event_id": "E44-033",
+                    "end_event_id": "E44-054",
+                    "start": "00:44.2",
+                    "end": "01:10.5",
+                    "start_s": 44.2,
+                    "end_s": 70.5
+                }
+            ],
+            "duration_s": 26.3,
+            "hook": "CATHERINE: \"You don't remember?\"",
+            "cliffhanger": "CATHERINE: \"Her?!\"",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 29: final score 6.44, strongest on standalone (7.0).",
+            "scores": {
+                "hook": 6.5,
+                "cliffhanger": 6.1,
+                "standalone": 7.0,
+                "final": 6.44
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 110
+        },
+        {
+            "promo_id": 30,
+            "rank": 30,
+            "segments": [
+                {
+                    "episode": 32,
+                    "start_event_id": "E32-081",
+                    "end_event_id": "E32-114",
+                    "start": "01:47.2",
+                    "end": "02:31.5",
+                    "start_s": 107.2,
+                    "end_s": 151.5
+                }
+            ],
+            "duration_s": 44.3,
+            "hook": "CATHERINE: \"And what is wrong with that?!\"",
+            "cliffhanger": "Juliana gasps, freezing as the glowing tip of the iron thrusts forward, stopping mere millimeters from her right eye.",
+            "why": "Rule-based pick: strong emotion/action signals at the open and an unresolved cut.",
+            "rank_reason": "Rank 30: final score 6.4, strongest on standalone (7.0).",
+            "scores": {
+                "hook": 6.0,
+                "cliffhanger": 6.5,
+                "standalone": 7.0,
+                "final": 6.4
+            },
+            "weakness": "Scored by keyword heuristics, not by reading the scene.",
+            "failure_tags": [],
+            "source": "rule",
+            "candidate_id": 78
+        }
+    ]
+}
