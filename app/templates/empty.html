@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section style="padding:72px 0;text-align:center">
+  <h1 style="font-size:32px;letter-spacing:-.02em;margin:0 0 8px">No runs yet</h1>
+  <p class="muted" style="max-width:520px;margin:0 auto 24px">Upload a show's screenplays (a .zip or several .txt files) from the Admin panel. Promo Finder parses them and ranks 20–60 second promo clips.</p>
+  <button class="btn primary" onclick="document.getElementById('admin').showModal()">Open admin</button>
+  {% if shows %}
+  <p class="muted" style="margin-top:32px">Shows: {% for s in shows %}#{{ s.id }} {{ s.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+</section>
+{% endblock %}

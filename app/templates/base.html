@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Promo Finder{% endblock %}</title>
+{% block head %}{% endblock %}
+<style>
+:root {
+  --bg: #f6f5f2; --surface: #ffffff; --surface-2: #efede8; --border: #e2dfd8;
+  --text: #1c1b19; --muted: #6b6860; --faint: #a3a097;
+  --accent: #d6452f; --accent-soft: #fbe6e1; --hook: #c2410c; --cliff: #6d28d9;
+  --hook-soft: #fff1e7; --cliff-soft: #f1ebfd; --ok: #15803d; --ok-soft: #e3f4e8;
+  --warn: #a16207; --warn-soft: #fbf3dc; --bad: #b91c1c; --bad-soft: #fde8e8;
+  --radius: 12px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 2px 8px rgba(0,0,0,.04);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121211; --surface: #1b1b19; --surface-2: #242421; --border: #2f2e2b;
+    --text: #ecebe7; --muted: #a09d95; --faint: #6b6860;
+    --accent: #f26b55; --accent-soft: #3a1f1a; --hook: #fb923c; --cliff: #a78bfa;
+    --hook-soft: #33231a; --cliff-soft: #261f38; --ok: #4ade80; --ok-soft: #16301f;
+    --warn: #facc15; --warn-soft: #302a12; --bad: #f87171; --bad-soft: #3a1b1b;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121211; --surface: #1b1b19; --surface-2: #242421; --border: #2f2e2b;
+  --text: #ecebe7; --muted: #a09d95; --faint: #6b6860;
+  --accent: #f26b55; --accent-soft: #3a1f1a; --hook: #fb923c; --cliff: #a78bfa;
+  --hook-soft: #33231a; --cliff-soft: #261f38; --ok: #4ade80; --ok-soft: #16301f;
+  --warn: #facc15; --warn-soft: #302a12; --bad: #f87171; --bad-soft: #3a1b1b;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+header.top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+header.top .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
+.brand { font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.spacer { flex: 1; }
+.btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn:hover { border-color: var(--faint); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:disabled { opacity: .5; cursor: default; }
+select.btn { padding-right: 8px; }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-size: 12.5px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 500; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.accent { background: var(--accent-soft); color: var(--accent); }
+dialog { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 0; width: min(520px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog .dh { display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); font-weight: 600; }
+dialog .db { padding: 16px 18px; display: grid; gap: 18px; }
+dialog h4 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+dialog label { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0; }
+dialog input[type=text], dialog input[type=password] { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+dialog input[type=file] { font-size: 13px; max-width: 100%; }
+.msg { font-size: 13px; min-height: 1.2em; }
+.msg.err { color: var(--bad); } .msg.ok { color: var(--ok); }
+footer { color: var(--faint); font-size: 12px; padding: 32px 0 48px; text-align: center; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><span class="dot"></span>Promo Finder</a>
+  {% block nav %}{% endblock %}
+  <span class="spacer"></span>
+  <button class="btn" onclick="document.getElementById('admin').showModal()">Admin</button>
+</div></header>
+
+<main class="wrap">{% block content %}{% endblock %}</main>
+<footer>Promo Finder · timestamps come from the screenplay, never from the model · <a href="/docs">API</a></footer>
+
+<dialog id="admin">
+  <div class="dh">Admin <span class="spacer"></span><button class="btn" onclick="this.closest('dialog').close()">Close</button></div>
+  <div class="db">
+    <div>
+      <h4>Admin token</h4>
+      <input type="password" id="tok" placeholder="ADMIN_TOKEN" autocomplete="off">
+      <div class="muted" style="font-size:12px;margin-top:4px">Kept in this browser only. Needed to start runs or upload.</div>
+    </div>
+    {% block admin_run %}{% endblock %}
+    <div>
+      <h4>Upload a show</h4>
+      <input type="text" id="up-name" placeholder="Show name (optional)" style="margin-bottom:8px">
+      <input type="file" id="up-files" accept=".zip,.txt" multiple>
+      <div style="margin-top:8px"><button class="btn" onclick="uploadShow(this)">Upload &amp; parse</button></div>
+      <div class="msg" id="up-msg"></div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const TOK_KEY = 'pf_admin_token';
+const tokEl = document.getElementById('tok');
+try { tokEl.value = localStorage.getItem(TOK_KEY) || ''; } catch (e) {}
+tokEl.addEventListener('change', () => { try { localStorage.setItem(TOK_KEY, tokEl.value); } catch (e) {} });
+function authHeaders() { return { 'Authorization': 'Bearer ' + tokEl.value.trim() }; }
+function setMsg(id, text, ok) { const el = document.getElementById(id); el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+async function apiError(r) { try { const j = await r.json(); return j.detail || r.statusText; } catch (e) { return r.statusText; } }
+
+async function uploadShow(btn) {
+  const files = document.getElementById('up-files').files;
+  if (!files.length) return setMsg('up-msg', 'Pick a .zip or .txt files first.');
+  const fd = new FormData();
+  for (const f of files) fd.append('files', f);
+  const name = document.getElementById('up-name').value.trim();
+  if (name) fd.append('name', name);
+  btn.disabled = true; setMsg('up-msg', 'Uploading…', true);
+  const r = await fetch('/shows', { method: 'POST', headers: authHeaders(), body: fd });
+  btn.disabled = false;
+  if (!r.ok) return setMsg('up-msg', 'Failed: ' + await apiError(r));
+  const s = await r.json();
+  setMsg('up-msg', `Show ${s.show_id}: ${s.episode_count} episodes, ${s.event_count} events, ${s.parse_warnings.length} warnings. Starting a run…`, true);
+  const rr = await fetch(`/shows/${s.show_id}/runs`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+  if (!rr.ok) return setMsg('up-msg', 'Uploaded, but run failed to start: ' + await apiError(rr));
+  location.href = `/runs/${(await rr.json()).run_id}/view`;
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

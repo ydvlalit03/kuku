@@ -81,3 +81,14 @@ def test_rejects_bad_upload():
     with TestClient(app) as c:
         r = c.post("/shows", files={"files": ("x.pdf", b"%PDF", "application/pdf")}, headers=AUTH)
         assert r.status_code == 422
+
+
+def test_results_page_renders(sample_files):
+    with TestClient(app) as c:
+        r = c.get("/")
+        assert r.status_code == 200 and "Promo Finder" in r.text
+        run_id = c.get("/runs/1").json().get("run_id")
+        if run_id:
+            v = c.get(f"/runs/{run_id}/view")
+            assert v.status_code == 200
+        assert c.get("/runs/999999/view").status_code == 404

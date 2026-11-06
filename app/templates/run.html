@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}{{ show.name }} · Promo Finder{% endblock %}
+{% block head %}{% if active %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+
+{% block nav %}
+<select class="btn" aria-label="Run" onchange="location.href='/runs/'+this.value+'/view'" style="margin-left:8px;max-width:46vw">
+  {% for r in other_runs %}
+  <option value="{{ r.id }}" {% if r.id == run.id %}selected{% endif %}>Run {{ r.id }} · {{ 'LLM' if r.config_json.get('use_llm') else 'Rules' }} · {{ r.status }}</option>
+  {% endfor %}
+</select>
+{% endblock %}
+
+{% block content %}
+<style>
+.hero { padding: 28px 0 8px; }
+.hero h1 { font-size: clamp(22px, 4vw, 30px); letter-spacing: -.02em; line-height: 1.2; margin: 0 0 6px; }
+.hero .sub { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 20px 0; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); }
+.stat .v { font-size: 22px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: 12px; color: var(--muted); }
+.notes { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin: 12px 0; }
+.notes ul { margin: 0; padding-left: 18px; }
+.progress { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 28px 0 12px; }
+.toolbar h2 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
+
+.map { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+.map .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 14px; }
+.map .row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.map .row span.n { width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.map .bar { position: relative; flex: 1; height: 10px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.map .bar a { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: .85; border-radius: 2px; }
+.map .bar a.top { background: var(--cliff); opacity: 1; }
+.map .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.map .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+.promo { display: grid; grid-template-columns: 56px 1fr; gap: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 12px; box-shadow: var(--shadow); scroll-margin-top: 72px; }
+.promo:target { border-color: var(--accent); }
+.rank { font-size: 30px; font-weight: 750; letter-spacing: -.03em; color: var(--faint); line-height: 1; font-variant-numeric: tabular-nums; }
+.promo.top3 .rank { color: var(--accent); }
+.p-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 10px; }
+.p-head .ep { font-weight: 650; }
+.final { margin-left: auto; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.final small { font-size: 12px; color: var(--muted); font-weight: 500; }
+.beats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.beat { border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.beat b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 2px; }
+.beat.hook { background: var(--hook-soft); } .beat.hook b { color: var(--hook); }
+.beat.cliff { background: var(--cliff-soft); } .beat.cliff b { color: var(--cliff); }
+.why { margin: 12px 0 4px; }
+.reason { color: var(--muted); font-size: 14px; font-style: italic; }
+.meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 14px 0 6px; }
+.meter .lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.meter .track { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+.meter .fill { height: 100%; border-radius: 99px; background: var(--text); }
+.meter.h .fill { background: var(--hook); } .meter.c .fill { background: var(--cliff); } .meter.s .fill { background: var(--ok); }
+.foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; }
+details.tx { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
+details.tx summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+.lines { margin-top: 8px; display: grid; gap: 2px; }
+.ln { display: grid; grid-template-columns: 54px 1fr; gap: 10px; font-size: 13.5px; padding: 3px 8px; border-left: 3px solid transparent; border-radius: 4px; }
+.ln .t { font-family: var(--mono); font-size: 11.5px; color: var(--faint); padding-top: 2px; }
+.ln.hook { border-left-color: var(--hook); background: var(--hook-soft); }
+.ln.cliff { border-left-color: var(--cliff); background: var(--cliff-soft); }
+.ln.camera { color: var(--faint); font-size: 12.5px; }
+.ln .sp { font-weight: 650; } .ln .em { color: var(--muted); font-style: italic; font-weight: 400; }
+.ln .cue { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
+.hide-camera .ln.camera { display: none; }
+.seg-h { font-size: 12px; color: var(--muted); margin: 8px 0 2px; }
+
+table.cands { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.cands th, table.cands td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.cands th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; position: sticky; top: 56px; background: var(--surface); }
+table.cands td.num { font-variant-numeric: tabular-nums; }
+.tablebox { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; max-height: 70vh; overflow-y: auto; }
+details.sect > summary { cursor: pointer; list-style: none; }
+details.sect > summary::-webkit-details-marker { display: none; }
+.empty { padding: 40px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
+
+@media (max-width: 640px) {
+  .promo { grid-template-columns: 1fr; gap: 6px; padding: 14px; }
+  .rank { font-size: 22px; }
+  .beats { grid-template-columns: 1fr; }
+  .meters { gap: 8px; }
+  .final { margin-left: 0; }
+}
+</style>
+
+<section class="hero">
+  <h1>{{ show.name }}</h1>
+  <div class="sub">
+    <span class="pill {{ 'ok' if run.status == 'done' else 'bad' if run.status == 'failed' else 'warn' }}">{{ run.status }}</span>
+    <span class="pill {{ 'accent' if mode == 'LLM' else '' }}">{{ mode }}</span>
+    <span class="muted" style="font-size:13px">Run {{ run.id }}{% if run.finished_at %} · finished {{ run.finished_at.strftime('%d %b %Y, %H:%M') }} UTC{% endif %}
+      · prompts {{ run.prompt_versions.values() | unique | join(', ') }}</span>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="stat"><div class="v">{{ n_eps }}</div><div class="l">episodes</div></div>
+  <div class="stat"><div class="v">{{ "{:,}".format(n_events) }}</div><div class="l">timed events</div></div>
+  <div class="stat"><div class="v">{{ cand_counts.valid }}<span class="muted" style="font-size:14px"> / {{ cand_counts.total }}</span></div><div class="l">valid candidates ({{ cand_counts.llm }} LLM, {{ cand_counts.rule }} rule)</div></div>
+  <div class="stat"><div class="v">{{ promos|length }}</div><div class="l">ranked promos</div></div>
+  <div class="stat"><div class="v">{{ calls.real }}<span class="muted" style="font-size:14px"> + {{ calls.cache }} cached</span></div><div class="l">Gemini calls{% if calls.failed %} · {{ calls.failed }} failed{% endif %}</div></div>
+</div>
+
+{% if run.progress.get('notes') or run.error %}
+<div class="notes"><ul>
+  {% if run.error %}<li><b>Error:</b> {{ run.error }}</li>{% endif %}
+  {% for n in run.progress.get('notes', []) %}<li>{{ n }}</li>{% endfor %}
+</ul></div>
+{% endif %}
+
+{% if active or run.status in ('failed', 'interrupted') %}
+<div class="progress">
+  {% for st in ['bible', 'propose', 'rules', 'validate', 'judge', 'rank'] %}
+    {% set v = run.progress.get(st) %}
+    <span class="pill {{ 'ok' if v else '' }}">{{ st }}{% if v %}: {{ v if v is string else (v.valid ~ ' valid') }}{% endif %}</span>
+  {% endfor %}
+  {% if run.status in ('failed', 'interrupted') %}<button class="btn" onclick="resumeRun(this)">Resume</button><span class="msg" id="resume-msg"></span>{% endif %}
+</div>
+{% endif %}
+
+{% if promos %}
+<div class="toolbar"><h2>Where the promos are</h2></div>
+<div class="map">
+  <div class="grid">
+    {% for e in ep_map %}
+    <div class="row"><span class="n">{{ e.number }}</span><div class="bar" title="Episode {{ e.number }} · {{ e.duration|round(0)|int }}s">
+      {% for s in e.spans %}<a href="#p{{ s.rank }}" class="{{ 'top' if s.rank <= 10 else '' }}" style="left:{{ s.left }}%;width:{{ s.width }}%" title="Rank {{ s.rank }}"></a>{% endfor %}
+    </div></div>
+    {% endfor %}
+  </div>
+  <div class="legend"><span><i style="background:var(--cliff)"></i>top 10</span><span><i style="background:var(--accent)"></i>rank 11+</span><span>bar = full episode; click a mark to jump</span></div>
+</div>
+
+<div class="toolbar">
+  <h2>Ranked promos</h2>
+  <span class="spacer"></span>
+  <label class="muted" style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="cam" onchange="document.body.classList.toggle('hide-camera', !this.checked)"> camera lines</label>
+  <button class="btn" onclick="document.querySelectorAll('details.tx').forEach(d => d.open = !d.open)">Toggle transcripts</button>
+  <a class="btn" href="/runs/{{ run.id }}/promos?format=csv">CSV</a>
+  <a class="btn" href="/runs/{{ run.id }}/promos">JSON</a>
+  <a class="btn" href="/runs/{{ run.id }}/candidates">Candidates JSON</a>
+</div>
+
+{% for p in promos %}
+<article class="promo {{ 'top3' if p.rank <= 3 else '' }}" id="p{{ p.rank }}">
+  <div class="rank">#{{ p.rank }}</div>
+  <div>
+    <div class="p-head">
+      {% for s in p.segments %}
+      <span class="ep">Ep {{ s.episode }}</span>
+      <span class="mono">{{ s.start }} → {{ s.end }}</span>
+      {% endfor %}
+      <span class="pill">{{ p.duration_s }}s</span>
+      <span class="pill {{ 'accent' if p.source == 'llm' else '' }}">{{ 'LLM pick' if p.source == 'llm' else 'rule window' }}</span>
+      <span class="final">{{ "%.2f"|format(p.scores.final) }} <small>/ 10</small></span>
+    </div>
+    <div class="beats">
+      <div class="beat hook"><b>Hook · first 3s</b>{{ p.hook or '—' }}</div>
+      <div class="beat cliff"><b>Cliffhanger · the cut</b>{{ p.cliffhanger or '—' }}</div>
+    </div>
+    <div class="why">{{ p.why }}</div>
+    <div class="reason">{{ p.rank_reason }}</div>
+    <div class="meters">
+      <div class="meter h"><div class="lab"><span>Hook</span><span>{{ p.scores.hook }}</span></div><div class="track"><div class="fill" style="width:{{ p.scores.hook * 10 }}%"></div></div></div>
+      <div class="meter c"><div class="lab"><span>Cliffhanger</span><span>{{ p.scores.cliffhanger }}</span></div><div class="track"><div class="fill" style="width:{{ p.scores.cliffhanger * 10 }}%"></div></div></div>
+      <div class="meter s"><div class="lab"><span>Standalone</span><span>{{ p.scores.standalone }}</span></div><div class="track"><div class="fill" style="width:{{ p.scores.standalone * 10 }}%"></div></div></div>
+    </div>
+    <div class="foot">
+      {% if p.weakness %}<span class="muted">Weakness: {{ p.weakness }}</span>{% endif %}
+      {% for t in p.failure_tags %}<span class="pill bad">{{ t.replace('_', ' ') }}</span>{% endfor %}
+      {% if p.judged_by and p.judged_by != 'llm' %}<span class="pill">scored by {{ p.judged_by.replace('_', ' ') }}</span>{% endif %}
+    </div>
+    <details class="tx">
+      <summary>Transcript · {{ p.segments[0].start_event_id }} → {{ p.segments[-1].end_event_id }}</summary>
+      {% for seg in p.transcript %}
+        {% if p.transcript|length > 1 %}<div class="seg-h">Episode {{ seg.episode }} · {{ seg.start }}–{{ seg.end }}</div>{% endif %}
+        <div class="lines">
+        {% for l in seg.lines %}
+          <div class="ln {{ l.kind }} {{ l.zone }}"><span class="t" title="{{ l.id }} · {{ l.t }}">+{{ "%.1f"|format(l.rel) }}s</span><span>
+          {% if l.kind == 'dialogue' %}<span class="sp">{{ l.speaker }}</span>{% if l.emotion %} <span class="em">({{ l.emotion }})</span>{% endif %}: “{{ l.text }}”
+          {% else %}<span class="cue">{{ 'sound' if l.kind == 'sfx' else l.kind }}</span>{{ l.text }}{% endif %}
+          </span></div>
+        {% endfor %}
+        </div>
+      {% endfor %}
+    </details>
+  </div>
+</article>
+{% endfor %}
+{% elif not active %}
+<div class="empty" style="margin-top:24px">This run produced no promos.</div>
+{% else %}
+<div class="empty" style="margin-top:24px">Run in progress — this page refreshes every 3 seconds.</div>
+{% endif %}
+
+{% if candidates %}
+<details class="sect" style="margin-top:28px">
+  <summary class="toolbar" style="margin:0 0 12px"><h2>All candidates ({{ candidates|length }})</h2><span class="muted" style="font-size:13px">every proposal, its score, and why rejected ones were dropped · click to expand</span></summary>
+  <div class="tablebox"><table class="cands">
+    <thead><tr><th>#</th><th>Ep</th><th>Source</th><th>Span</th><th>Len</th><th>Score</th><th>Status</th><th>Hook / reason</th></tr></thead>
+    <tbody>
+    {% for c in candidates %}
+      <tr>
+        <td class="num muted">{{ c.id }}</td><td class="num">{{ c.episode }}</td><td>{{ c.source }}</td>
+        <td class="mono">{{ c.span }}</td><td class="num">{{ c.duration ~ 's' if c.duration else '—' }}</td>
+        <td class="num">{{ "%.2f"|format(c.final) if c.final is not none else '—' }}</td>
+        <td>{% if c.promoted %}<span class="pill ok">promoted</span>{% elif c.status == 'rejected' %}<span class="pill bad">rejected</span>{% else %}<span class="pill">{{ c.status }}</span>{% endif %}</td>
+        <td>{{ c.reason or c.hook }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</details>
+{% endif %}
+{% endblock %}
+
+{% block admin_run %}
+<div>
+  <h4>New run on this show</h4>
+  <label><input type="checkbox" id="r-llm" {% if llm_available %}checked{% else %}disabled{% endif %}> Use Gemini {% if not llm_available %}<span class="muted">(no GEMINI_API_KEY set)</span>{% endif %}</label>
+  <label><input type="checkbox" id="r-bible" checked> Use show bible</label>
+  <input type="text" id="r-eps" placeholder="Episodes, e.g. 1-3,7 (blank = all)" style="margin-top:6px">
+  <div style="margin-top:8px"><button class="btn primary" onclick="startRun(this)">Start run</button></div>
+  <div class="msg" id="run-msg"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.body.classList.add('hide-camera');
+function parseEps(s) {
+  const out = [];
+  for (const part of s.split(',').map(x => x.trim()).filter(Boolean)) {
+    const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (m) { for (let i = +m[1]; i <= +m[2]; i++) out.push(i); }
+    else if (/^\d+$/.test(part)) out.push(+part);
+    else throw new Error('Bad episode list: ' + part);
+  }
+  return out;
+}
+async function startRun(btn) {
+  let eps;
+  try { eps = parseEps(document.getElementById('r-eps').value); } catch (e) { return setMsg('run-msg', e.message); }
+  const body = { use_llm: document.getElementById('r-llm').checked, use_bible: document.getElementById('r-bible').checked };
+  if (eps.length) body.episodes = eps;
+  btn.disabled = true;
+  const r = await fetch('/shows/{{ show.id }}/runs', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  btn.disabled = false;
+  if (!r.ok) return setMsg('run-msg', 'Failed: ' + await apiError(r));
+  location.href = `/runs/${(await r.json()).run_id}/view`;
+}
+async function resumeRun(btn) {
+  btn.disabled = true;
+  const r = await fetch('/runs/{{ run.id }}/resume', { method: 'POST', headers: authHeaders() });
+  btn.disabled = false;
+  if (!r.ok) return setMsg('resume-msg', 'Failed: ' + await apiError(r) + (r.status === 401 ? ' (set the token in Admin)' : ''));
+  location.reload();
+}
+</script>
+{% endblock %}

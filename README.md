@@ -61,6 +61,6 @@ a public domain.
 - [x] Phase 1 — parser (50/50 episodes, 3,727 events), models, Alembic, `POST/GET /shows`
 - [x] Phase 2 — rule candidates, validator, ranker, orchestrator, background jobs, FakeClient, promos/candidates/CSV
 - [~] Phase 3 — GeminiClient, cache, limiter, retries, v1 prompts written; not yet run against the real API
-- [ ] Phase 4 — HTML results page, seeded run, resume on Railway
+- [~] Phase 4 — HTML results page + admin panel, rule-only seed run on first boot (seed_run.json with LLM results pending)
 - [ ] Phase 5 — labels, gold set, `/runs/{id}/eval`
 - [ ] Phase 6 — prompt iteration
