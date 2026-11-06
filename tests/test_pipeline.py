@@ -110,3 +110,19 @@ def test_resume_continues_after_last_finished_stage(db, sample_show):
 def test_no_key_forces_rule_only():
     cfg = resolve_config({"use_llm": True}, get_settings(), llm_available=False)
     assert cfg["use_llm"] is False and cfg["notes"]
+
+
+def test_export_import_roundtrip(db, sample_show):
+    from app.seed import export_run, import_run
+
+    run_id = new_run(db, sample_show.id, {"use_llm": True, "episodes": [1, 2]})
+    run_pipeline(run_id, SessionLocal, lambda: FakeClient(SessionLocal))
+    data = export_run(db, run_id)
+    assert data["promos"] and data["candidates"]
+    new_id = import_run(db, sample_show.id, json.loads(json.dumps(data)))
+    db.expire_all()
+    old, new = promos(db, run_id), promos(db, new_id)
+    assert [(p.rank, p.final_score, p.candidate.segments_json) for p in old] == \
+           [(p.rank, p.final_score, p.candidate.segments_json) for p in new]
+    assert all(p.candidate.judgment for p in new)
+    assert db.get(Run, new_id).status == "done"

@@ -41,6 +41,7 @@ Upload another show: `curl -X POST localhost:8000/shows -H "Authorization: Beare
 | GET | `/runs/{id}/promos` | – | Ranked promos; `?format=csv` |
 | GET | `/runs/{id}/candidates` | – | Every candidate with judge output and reject reasons |
 | GET | `/promos/{id}` | – | One promo with its transcript |
+| GET | `/runs/{id}/export` | – | Finished run as seed JSON; save as `data/seed/seed_run.json` and a fresh deploy imports it on first boot |
 
 Admin token: `Authorization: Bearer <ADMIN_TOKEN>` or `X-Admin-Token`.
 

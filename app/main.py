@@ -1,3 +1,4 @@
+import json
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -15,10 +16,13 @@ from app.ingest import ingest_show, load_dir
 from app.jobs import JobQueue
 from app.llm.client import GeminiClient
 from app.pipeline.orchestrator import resolve_config, run_pipeline
+from app.seed import import_run
 
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("promo_finder")
 SAMPLE_DIR = Path(__file__).resolve().parents[1] / "data" / "sample_show"
 SAMPLE_NAME = "I Married a Broken Soldier. He was a Duke"
+SEED_RUN = Path(__file__).resolve().parents[1] / "data" / "seed" / "seed_run.json"
 
 
 def llm_available() -> bool:
@@ -51,6 +55,14 @@ def startup_housekeeping() -> list[int]:
             if files:
                 show = ingest_show(db, SAMPLE_NAME, files)
                 log.info("seeded sample show %s with %d files", show.id, len(files))
+                if SEED_RUN.exists():
+                    try:
+                        run_id = import_run(db, show.id, json.loads(SEED_RUN.read_text()))
+                        log.info("imported seed run as run %s", run_id)
+                        return []
+                    except Exception:
+                        db.rollback()
+                        log.exception("seed run import failed; falling back to a rule-only run")
                 # A rule-only run needs no key and no quota, so a reviewer sees promos on first visit.
                 cfg = resolve_config({"use_llm": False}, get_settings(), llm_available=False)
                 cfg["notes"] = ["seed run (rule-only) created on first boot"]

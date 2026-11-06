@@ -90,6 +90,7 @@ def stage_bible(ctx: _Ctx) -> None:
     if ctx.client is None or not ctx.cfg.get("use_bible", True):
         ctx.progress("bible", "skipped")
         return
+    ctx.progress("bible", "running")
     ctx.bible_text()
     ctx.progress("bible", "done")
 
@@ -102,6 +103,7 @@ def stage_propose(ctx: _Ctx) -> None:
         return
     bible = ctx.bible_text()
     n, failed = len(ctx.show), 0
+    ctx.progress("propose", f"0/{n}")
     for i, ep in enumerate(ctx.show.values(), start=1):
         try:
             props = propose_episode(ctx.client, ep, bible, ctx.version("proposer"), min_s=ctx.settings.min_clip_s,

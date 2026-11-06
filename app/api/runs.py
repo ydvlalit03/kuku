@@ -8,6 +8,7 @@ from app.config import get_settings
 from app.db.models import Run, Show
 from app.db.session import get_db
 from app.pipeline.orchestrator import resolve_config
+from app.seed import export_run
 
 router = APIRouter(tags=["runs"])
 ACTIVE = ("queued", "running")
@@ -42,6 +43,15 @@ def get_run(run_id: int, db: Session = Depends(get_db)):
     if not run:
         raise HTTPException(404, "run not found")
     return run_out(run)
+
+
+@router.get("/runs/{run_id}/export")
+def export(run_id: int, db: Session = Depends(get_db)):
+    """Full run as seed JSON (save as data/seed/seed_run.json)."""
+    try:
+        return export_run(db, run_id)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
 
 
 @router.post("/runs/{run_id}/resume", dependencies=[Depends(require_admin)], status_code=202)

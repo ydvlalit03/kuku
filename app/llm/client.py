@@ -88,6 +88,8 @@ class BaseLLMClient:
         raise LLMError(f"{task}: invalid output after retry: {last_err}")
 
     def _call_with_backoff(self, task, prompt_version, prompt, schema, temperature, variables, run_id) -> str:
+        self._run_id = run_id
+        self._prompt_version = prompt_version
         for i in range(len(self.backoff) + 1):
             self.limiter.acquire()
             t0 = time.monotonic()
@@ -165,27 +167,32 @@ class GeminiClient(BaseLLMClient):
                     last_err = str(e)
                     continue
                 raise TransientLLMError(str(e)) from e
+            t0 = time.monotonic()
             try:
                 resp = self._request(slot, model, prompt, schema, temperature)
             except Exception as e:  # classify by HTTP status
                 code = getattr(e, "code", None) or getattr(e, "status_code", None)
                 msg = str(e)
-                last_err = f"{slot.label}/{model}: {code} {msg[:200]}"
+                last_err = f"{slot.label}/{model}: {code} {type(e).__name__} {msg[:200]}"
+                ms = int((time.monotonic() - t0) * 1000)
                 if code == 429:
                     cool = self.router.rate_limited(slot, msg)
-                    log.warning("%s rate-limited on %s, cooling %.0fs", slot.label, model, cool)
-                    continue
-                if code == 404:
+                    outcome = "rate_limited"
+                elif code == 404:
                     self.router.unsupported(slot, model)
-                    continue
-                if code in (401, 403) or (code == 400 and re.search(r"api[ _]?key", msg, re.I)):
+                    outcome = "model_unsupported"
+                elif code in (401, 403) or (code == 400 and re.search(r"api[ _]?key", msg, re.I)):
                     self.router.disable(slot, f"{code}: {msg[:120]}")
-                    log.warning("%s disabled: %s", slot.label, msg[:120])
-                    continue
-                if code is None or code >= 500 or code == 408:  # overload, timeout, network
+                    outcome = "key_disabled"
+                elif code is None or code >= 500 or code == 408:  # overload, timeout, network
                     self.picker.overloaded(model)
-                    continue
-                raise
+                    outcome = "overloaded" if code else "timeout_or_network"
+                else:
+                    raise
+                log.warning("gemini %s: %s on %s after %dms: %s", outcome, slot.label, model, ms, last_err[:160])
+                self._log(getattr(self, "_run_id", None), task, getattr(self, "_prompt_version", "?"), ms,
+                          None, None, outcome, model=model, key_slot=slot.index)
+                continue
             usage = getattr(resp, "usage_metadata", None)
             tin = getattr(usage, "prompt_token_count", None) if usage else None
             tout = getattr(usage, "candidates_token_count", None) if usage else None
