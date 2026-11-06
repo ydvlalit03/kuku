@@ -1,0 +1,201 @@
+"""The only module that talks to an LLM. Pipeline stages call LLMClient.generate().
+
+generate() renders the versioned prompt, checks the cache, throttles, calls the model,
+validates the JSON reply with Pydantic (one retry with the error appended), and logs the call.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+from collections.abc import Callable
+from typing import Protocol
+
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.db.models import LLMCall
+from app.llm.cache import LLMCacheStore, cache_key
+from app.llm.limiter import RateLimiter
+from app.llm.prompts import load_prompt
+
+log = logging.getLogger(__name__)
+
+TEMPERATURE = {"proposer": 0.5, "judge": 0.2, "rank_reason": 0.2, "show_bible": 0.2}
+
+
+class LLMError(Exception):
+    """Item failed after retries; the caller marks it failed and the run continues."""
+
+
+class TransientLLMError(Exception):
+    """429 / 5xx style error that is worth retrying with backoff."""
+
+
+class LLMClient(Protocol):
+    def generate(self, task: str, prompt_version: str, variables: dict, schema: type[BaseModel],
+                 run_id: int | None = None) -> BaseModel: ...
+
+
+class BaseLLMClient:
+    model = "base"
+    backoff = (2, 4, 8, 16)  # seconds between tries; 5 tries max
+
+    def __init__(self, session_factory: sessionmaker[Session], rpm: int = 0, sleep=time.sleep):
+        self.session_factory = session_factory
+        self.cache = LLMCacheStore(session_factory)
+        self.limiter = RateLimiter(rpm, sleep=sleep)
+        self.sleep = sleep
+        self.calls = 0  # real (non-cached) model calls made by this client
+
+    # --- subclass hook -------------------------------------------------------------------
+    def _call(self, task: str, prompt: str, schema: type[BaseModel], temperature: float,
+              variables: dict) -> tuple[str, int | None, int | None]:
+        """Return (raw_text, tokens_in, tokens_out). Raise TransientLLMError to trigger backoff."""
+        raise NotImplementedError
+
+    # --- public API ----------------------------------------------------------------------
+    def generate(self, task: str, prompt_version: str, variables: dict, schema: type[BaseModel],
+                 run_id: int | None = None) -> BaseModel:
+        prompt = load_prompt(task, prompt_version).render(variables)
+        key = cache_key(self.model, task, prompt_version, prompt)
+        if (hit := self.cache.get(key)) is not None:
+            try:
+                out = schema.model_validate_json(hit)
+                self._log(run_id, task, prompt_version, 0, None, None, "cache_hit")
+                return out
+            except ValidationError:
+                log.warning("stale cache entry for %s/%s ignored", task, prompt_version)
+
+        temperature = TEMPERATURE.get(task, 0.2)
+        attempt_prompt = prompt
+        last_err: Exception | None = None
+        for attempt in range(2):  # first try + one retry with the validation error
+            text = self._call_with_backoff(task, prompt_version, attempt_prompt, schema, temperature,
+                                           variables, run_id)
+            try:
+                out = schema.model_validate_json(_strip_fences(text))
+            except ValidationError as e:
+                last_err = e
+                self._log(run_id, task, prompt_version, 0, None, None, "invalid_json")
+                attempt_prompt = (f"{prompt}\n\nYour previous reply was not valid for the required JSON schema.\n"
+                                  f"Error: {str(e)[:800]}\nReply again with JSON only.")
+                continue
+            self.cache.put(key, task, prompt_version, out.model_dump_json())
+            return out
+        raise LLMError(f"{task}: invalid output after retry: {last_err}")
+
+    def _call_with_backoff(self, task, prompt_version, prompt, schema, temperature, variables, run_id) -> str:
+        for i in range(len(self.backoff) + 1):
+            self.limiter.acquire()
+            t0 = time.monotonic()
+            try:
+                text, tin, tout = self._call(task, prompt, schema, temperature, variables)
+            except TransientLLMError as e:
+                self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), None, None, "retryable_error")
+                if i == len(self.backoff):
+                    raise LLMError(f"{task}: gave up after {i + 1} tries: {e}") from e
+                self.sleep(self.backoff[i])
+                continue
+            except Exception as e:  # non-retryable
+                self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), None, None, "error")
+                raise LLMError(f"{task}: {e}") from e
+            self.calls += 1
+            self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), tin, tout, "ok")
+            return text
+        raise LLMError(f"{task}: unreachable")
+
+    def _log(self, run_id, task, prompt_version, latency_ms, tin, tout, status) -> None:
+        with self.session_factory() as db:
+            db.add(LLMCall(run_id=run_id, task=task, prompt_version=prompt_version, latency_ms=latency_ms,
+                           tokens_in=tin, tokens_out=tout, status=status))
+            db.commit()
+
+
+def _strip_fences(text: str) -> str:
+    t = text.strip()
+    if t.startswith("```"):
+        t = re.sub(r"^```[a-zA-Z]*\n?", "", t)
+        t = re.sub(r"\n?```$", "", t)
+    return t
+
+
+class GeminiClient(BaseLLMClient):
+    def __init__(self, session_factory, api_key: str, model: str, rpm: int, sleep=time.sleep):
+        super().__init__(session_factory, rpm=rpm, sleep=sleep)
+        from google import genai  # imported lazily so tests never need the SDK configured
+
+        self._genai = genai
+        self.model = model
+        self.client = genai.Client(api_key=api_key)
+
+    def _call(self, task, prompt, schema, temperature, variables):
+        from google.genai import errors, types
+
+        try:
+            resp = self.client.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    temperature=temperature,
+                    response_mime_type="application/json",
+                    response_schema=schema,
+                ),
+            )
+        except errors.APIError as e:
+            if getattr(e, "code", None) == 429 or (getattr(e, "code", 0) or 0) >= 500:
+                raise TransientLLMError(str(e)) from e
+            raise
+        usage = getattr(resp, "usage_metadata", None)
+        tin = getattr(usage, "prompt_token_count", None) if usage else None
+        tout = getattr(usage, "candidates_token_count", None) if usage else None
+        return resp.text or "", tin, tout
+
+
+Responder = Callable[[str, str, dict], str]
+
+
+class FakeClient(BaseLLMClient):
+    """Deterministic offline client. Returns valid JSON built from the prompt variables.
+    Pass `responder(task, prompt, variables) -> str` to script replies (e.g. broken JSON in tests)."""
+
+    model = "fake"
+
+    def __init__(self, session_factory, responder: Responder | None = None, sleep=lambda s: None):
+        super().__init__(session_factory, rpm=0, sleep=sleep)
+        self.responder = responder
+
+    def _call(self, task, prompt, schema, temperature, variables):
+        if self.responder:
+            return self.responder(task, prompt, variables), None, None
+        return json.dumps(default_fake_reply(task, variables)), None, None
+
+
+def default_fake_reply(task: str, variables: dict) -> dict:
+    if task == "show_bible":
+        return {"premise": "A fake premise.", "characters": [], "episode_twists": []}
+    if task == "proposer":
+        # One proposal: first dialogue line to the line ~40 s later.
+        lines = [ln for ln in variables["episode_transcript"].splitlines() if '"' in ln]
+        parsed = []
+        for ln in lines:
+            m = re.match(r"^(E\d+-\d+) \[(\d+):(\d+(?:\.\d+)?)\]", ln)
+            if m:
+                parsed.append((m[1], int(m[2]) * 60 + float(m[3])))
+        if not parsed:
+            return {"proposals": []}
+        first_id, t0 = parsed[0]
+        end_id = min(parsed, key=lambda p: abs(p[1] - (t0 + 40)))[0]
+        return {"proposals": [{"segments": [{"start_event_id": first_id, "end_event_id": end_id}],
+                               "hook_note": "fake hook", "cliffhanger_note": "fake cliffhanger"}]}
+    if task == "judge":
+        return {"judgments": [
+            {"clip_id": c["clip_id"], "hook_score": 7, "cliffhanger_score": 6, "standalone_score": 6,
+             "hook": "fake hook", "cliffhanger": "fake cliffhanger", "why": "fake why", "weakness": "fake weakness",
+             "failure_tags": []}
+            for c in variables["clips"]]}
+    if task == "rank_reason":
+        return {"reasons": [{"rank": p["rank"], "reason": f"Fake reason for rank {p['rank']}"}
+                            for p in variables["promos"]]}
+    raise ValueError(f"no fake reply for task {task}")

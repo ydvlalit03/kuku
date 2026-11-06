@@ -1,0 +1,41 @@
+EPISODE NUMBER: Episode 7
+EPISODE LOGLINE: A test logline.
+CONTINUITY NOTES: Follows episode 6.
+
+--- SCRIPT START ---
+
+SCENE 01
+Scene heading: INT. HALL – NIGHT
+Scene start: 00:00.00
+Scene end: 01:30.00
+
+Actions and dialogue:
+
+**CAMERA:**
+Start: (00:00.00) | End: (00:03.00)
+Wide shot of the hall.
+
+**THE BEARDED STRANGER (O.S.) (Deep, Resonant):**
+Start: (00:01.00) | End: (00:03.50)
+"Stop right there."
+
+**LADY JULIANA (Off-screen) (Shaken):**
+Start: (00:04.00) | End: (00:05.00)
+"Who are you?"
+
+**ACTION:**
+Start: (00:06.00) | End: (00:08.00)
+He slaps the goblet from her hand,
+and it shatters on the floor.
+
+**SOUND FX:** Start: (00:08.00) | End: (00:09.00) Glass shatters.
+
+**GERALD:**
+Start: (00:12.00) | End: (00:10.00)
+"This line has a broken timestamp."
+
+**GERALD (Furious):**
+Start: (01:20.00) | End: (01:29.00)
+"You will never be my wife!"
+
+--- SCRIPT END ---
