@@ -13,7 +13,8 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None  # single key (kept for compatibility)
     gemini_api_keys: str = ""  # comma-separated free-tier keys; the router rotates across them
     gemini_model: str = "gemini-3.5-flash"
-    gemini_models: str = ""  # comma-separated fallback order; defaults to GEMINI_MODEL
+    # comma-separated fallback order; empty = GEMINI_MODEL only. Lite models keep runs going when Flash is overloaded.
+    gemini_models: str = "gemini-3.5-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite"
     gemini_rpm: int = 8  # per key
     gemini_timeout_s: float = 90.0
 

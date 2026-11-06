@@ -53,7 +53,7 @@ Admin token: `Authorization: Bearer <ADMIN_TOKEN>` or `X-Admin-Token`.
 |---|---|
 | `GEMINI_API_KEYS` | Comma-separated keys. The router (`app/llm/router.py`) rotates across them round-robin |
 | `GEMINI_API_KEY` | Single key; merged into the list above |
-| `GEMINI_MODELS` | Fallback order, e.g. `gemini-3.5-flash,gemini-3.7-flash,gemini-3.8-flash` |
+| `GEMINI_MODELS` | Fallback order (default `gemini-3.5-flash,gemini-3-flash-preview,gemini-3.5-flash-lite,gemini-3.1-flash-lite`); 3.7/3.8-flash were returning 503 "high demand" in Nov 2026 |
 | `GEMINI_MODEL` | Used when `GEMINI_MODELS` is empty (default `gemini-3.5-flash`) |
 | `GEMINI_RPM` | Requests per minute **per key** (default 8) |
 | `GEMINI_TIMEOUT_S` | Per-request timeout (default 90) |
