@@ -30,6 +30,11 @@ class LLMError(Exception):
     """Item failed after retries; the caller marks it failed and the run continues."""
 
 
+class QuotaExhausted(LLMError):
+    """Every key is cooling down for longer than the router will wait (e.g. daily free-tier quota).
+    The orchestrator stops the run instead of failing each remaining item; resume continues later."""
+
+
 class TransientLLMError(Exception):
     """429 / 5xx style error that is worth retrying with backoff."""
 
@@ -102,6 +107,9 @@ class BaseLLMClient:
             try:
                 text, tin, tout, *rest = self._call(task, prompt, schema, temperature, variables)
                 meta = rest[0] if rest else {}
+            except QuotaExhausted:
+                self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), None, None, "quota_exhausted")
+                raise
             except TransientLLMError as e:
                 self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), None, None, "retryable_error")
                 if i == len(self.backoff):
@@ -176,7 +184,7 @@ class GeminiClient(BaseLLMClient):
                     self.picker.kill(model)  # no key can use this model
                     last_err = str(e)
                     continue
-                raise TransientLLMError(str(e)) from e
+                raise QuotaExhausted(f"{task}: every Gemini key is out of quota ({e}); resume the run later") from e
             t0 = time.monotonic()
             try:
                 resp = self._request(slot, model, prompt, schema, temperature)

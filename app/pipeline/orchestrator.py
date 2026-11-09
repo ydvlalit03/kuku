@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings, get_settings
 from app.db.models import Candidate, Judgment, Promo, Run
-from app.llm.client import LLMClient, LLMError
+from app.llm.client import LLMClient, LLMError, QuotaExhausted
 from app.pipeline import validator
 from app.pipeline.bible import get_or_build_bible, render_bible
 from app.pipeline.common import EpisodeData, load_show
@@ -73,6 +73,8 @@ class _Ctx:
                     self._bible = get_or_build_bible(self.db, self.client, self.run.show_id,
                                                      self.version("show_bible"), self.run.id)
                     self._bible_text = render_bible(self._bible)
+                except QuotaExhausted:
+                    raise
                 except LLMError as e:
                     self.note(f"show bible failed, continuing without it: {e}")
         return self._bible_text
@@ -115,6 +117,8 @@ def stage_highlights(ctx: _Ctx) -> None:
                 ctx.client, ep, bible, rules_text, ctx.version("highlights"),
                 max_moments=ctx.settings.max_highlights_per_episode,
                 max_core_s=ctx.settings.max_highlight_core_s, run_id=ctx.run.id)
+        except QuotaExhausted:
+            raise
         except LLMError as e:
             failed += 1
             ctx.note(f"highlights failed for episode {ep.number}: {e}")
@@ -139,6 +143,8 @@ def stage_boundaries(ctx: _Ctx) -> None:
                 props = choose_boundaries(ctx.client, ep, hls, bible, ctx.version("boundaries"),
                                           min_s=ctx.settings.min_clip_s, max_s=ctx.settings.max_clip_s,
                                           run_id=ctx.run.id)
+            except QuotaExhausted:
+                raise
             except LLMError as e:
                 failed += 1
                 ctx.note(f"boundaries failed for episode {ep.number}: {e}")
@@ -172,6 +178,8 @@ def stage_validate(ctx: _Ctx) -> None:
 
 
 def stage_judge(ctx: _Ctx) -> None:
+    notes = [n for n in (ctx.run.progress or {}).get("notes", []) if not n.startswith("judge failed")]
+    ctx.progress("notes", notes)  # a resumed judge stage starts clean
     cand_ids = select(Candidate.id).where(Candidate.run_id == ctx.run.id)
     ctx.db.execute(delete(Judgment).where(Judgment.candidate_id.in_(cand_ids)))
     ctx.db.commit()
@@ -188,6 +196,8 @@ def stage_judge(ctx: _Ctx) -> None:
         try:
             results = judge_episode(ctx.client, epno, [(c.id, c.segments_json, c.duration_s) for c in cs],
                                     ctx.show, bible, ctx.version("judge"), run_id=ctx.run.id)
+        except QuotaExhausted:
+            raise
         except LLMError as e:
             ctx.note(f"judge failed for episode {epno}; its clips stay unjudged and unranked: {e}")
         for c in cs:

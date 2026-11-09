@@ -156,3 +156,24 @@ def test_export_import_roundtrip(db, sample_show):
            [(p.rank, p.final_score, p.candidate.segments_json) for p in new]
     assert all(p.candidate.judgment.detail_json for p in new)
     assert db.get(Run, new_id).status == "done"
+
+
+def test_quota_exhausted_stops_run_for_resume(db, sample_show):
+    from app.llm.client import QuotaExhausted
+
+    class OutOfQuota(FakeClient):
+        def _call(self, task, prompt, schema, temperature, variables):
+            if task == "judge":
+                raise QuotaExhausted("judge: every Gemini key is out of quota")
+            return super()._call(task, prompt, schema, temperature, variables)
+
+    run_id = new_run(db, sample_show.id, {"episodes": [7, 8]})
+    run_pipeline(run_id, SessionLocal, lambda: OutOfQuota(SessionLocal))
+    db.expire_all()
+    run = db.get(Run, run_id)
+    assert run.status == "failed" and run.stage == "validate" and "QuotaExhausted" in run.error
+    assert not any("judge failed" in n for n in run.progress.get("notes", []))
+
+    run_pipeline(run_id, SessionLocal, fake)  # quota back: resume finishes from the judge stage
+    db.expire_all()
+    assert db.get(Run, run_id).status == "done" and promos(db, run_id)
