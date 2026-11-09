@@ -98,3 +98,25 @@ def test_upload_page_renders():
     with TestClient(app) as c:
         r = c.get("/new")
         assert r.status_code == 200 and "Upload &amp; run full pipeline" in r.text
+
+
+def test_add_episodes_to_show():
+    from tests.conftest import FIXTURES
+    mini = (FIXTURES / "mini_episode.txt").read_bytes()  # episode 7
+    with TestClient(app) as c:
+        show = c.post("/shows", headers=AUTH, files={"files": ("ep7.txt", mini, "text/plain")},
+                      data={"name": "grow"}).json()
+        sid = show["show_id"]
+        ep8 = mini.replace(b"EPISODE NUMBER: Episode 7", b"EPISODE NUMBER: Episode 8")
+        assert c.post(f"/shows/{sid}/episodes", files={"files": ("e.txt", ep8, "text/plain")}).status_code == 401
+        r = c.post(f"/shows/{sid}/episodes", headers=AUTH,
+                   files=[("files", ("ep7.txt", mini, "text/plain")), ("files", ("ep8.txt", ep8, "text/plain"))])
+        body = r.json()
+        assert r.status_code == 201 and body["added"] == [8] and body["skipped"] == [7]
+        assert [e["number"] for e in body["show"]["episodes"]] == [7, 8]
+        r = c.post(f"/shows/{sid}/episodes", headers=AUTH, data={"replace": "true"},
+                   files={"files": ("ep7.txt", mini, "text/plain")}).json()
+        assert r["replaced"] == [7] and r["show"]["episode_count"] == 2
+        run = c.post(f"/shows/{sid}/runs", headers=AUTH, json={"use_llm": False, "episodes": [8]}).json()
+        assert wait_done(c, run["run_id"])["status"] == "done"
+        assert c.get(f"/new?show={sid}").status_code == 200

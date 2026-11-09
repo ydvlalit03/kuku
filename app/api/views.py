@@ -118,9 +118,11 @@ def new_run(request: Request, db: Session = Depends(get_db)):
     shows = []
     for s in db.scalars(select(Show).order_by(Show.id.desc()).limit(10)).all():
         latest = db.scalar(select(Run.id).where(Run.show_id == s.id).order_by(Run.id.desc()))
-        shows.append({"name": s.name, "latest": latest})
+        nums = list(db.scalars(select(Episode.number).where(Episode.show_id == s.id).order_by(Episode.number)))
+        shows.append({"id": s.id, "name": s.name, "latest": latest, "episodes": nums})
     return templates.TemplateResponse(request, "upload.html", {
-        "shows": shows, "llm_available": bool(get_settings().api_keys), "top_n": get_settings().top_n})
+        "shows": shows, "preselect": request.query_params.get("show", ""),
+        "llm_available": bool(get_settings().api_keys), "top_n": get_settings().top_n})
 
 
 @router.get("/runs/{run_id}/view", response_class=HTMLResponse)

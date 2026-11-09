@@ -3,9 +3,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
-from app.db.models import Episode, Event, Show
+from app.db.models import Episode, Event, Run, Show
 from app.db.session import get_db
-from app.ingest import ingest_show, read_upload
+from app.ingest import add_episodes, ingest_show, read_upload
 
 router = APIRouter(tags=["shows"])
 
@@ -40,3 +40,28 @@ def get_show(show_id: int, db: Session = Depends(get_db)):
     if not show:
         raise HTTPException(404, "show not found")
     return show_out(db, show)
+
+
+@router.post("/shows/{show_id}/episodes", dependencies=[Depends(require_admin)], status_code=201)
+async def upload_episodes(show_id: int, files: list[UploadFile] = File(...), replace: bool = Form(False),
+                          db: Session = Depends(get_db)):
+    """Add episodes to an existing show (one .txt per episode, or a .zip). Existing episode numbers are
+    skipped unless replace=true. Drops the cached show bible so the next run rebuilds it."""
+    show = db.get(Show, show_id)
+    if not show:
+        raise HTTPException(404, "show not found")
+    if active := db.scalar(select(Run.id).where(Run.show_id == show_id, Run.status.in_(("queued", "running")))):
+        raise HTTPException(409, f"run {active} is active for this show; wait for it to finish")
+    texts: dict[str, str] = {}
+    try:
+        for f in files:
+            texts.update(read_upload(f.filename or "upload.txt", await f.read()))
+        result = add_episodes(db, show, texts, replace=replace)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return {**result, "show": show_out(db, show)}
+
+
+@router.get("/shows")
+def list_shows(db: Session = Depends(get_db)):
+    return [{"show_id": s.id, "name": s.name} for s in db.scalars(select(Show).order_by(Show.id.desc())).all()]

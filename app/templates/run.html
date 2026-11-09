@@ -3,6 +3,7 @@
 
 
 {% block nav %}
+<a class="btn" href="/new?show={{ show.id }}" title="Upload more episodes for this show">+ Episodes</a>
 <select class="btn" aria-label="Run" onchange="location.href='/runs/'+this.value+'/view'" style="margin-left:8px;max-width:46vw">
   {% for r in other_runs %}
   <option value="{{ r.id }}" {% if r.id == run.id %}selected{% endif %}>Run {{ r.id }} · {{ 'LLM' if r.config_json.get('use_llm') else 'Rules' }} · {{ r.status }}</option>

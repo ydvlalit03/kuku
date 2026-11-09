@@ -30,6 +30,11 @@
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
 .how div { font-size: 13px; color: var(--muted); }
 .how b { display: block; color: var(--text); font-size: 13px; }
+.seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 3px; margin-top: 18px; }
+.seg button { appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+.field select { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.hint { font-size: 12.5px; color: var(--muted); }
 .prev { font-size: 13px; margin-top: 14px; }
 .prev a { margin-right: 10px; }
 </style>
@@ -38,15 +43,28 @@
   <h1>Find promos in a show</h1>
   <p class="muted" style="margin:0">Upload the episode screenplays. The full pipeline runs on its own: parse → show bible → propose → rules → validate → judge → rank. You get the top {{ top_n }} promo clips of 20–60 seconds.</p>
 
+  <div class="seg" role="tablist">
+    <button type="button" id="m-new" class="on" onclick="setMode('new')">New show</button>
+    <button type="button" id="m-add" onclick="setMode('add')" {% if not shows %}disabled title="Upload a show first"{% endif %}>Add episodes to a show</button>
+  </div>
+
   <form class="card" id="f" onsubmit="go(event)">
     <label class="drop" id="drop">
       <input type="file" id="files" accept=".zip,.txt" multiple>
-      <span class="big">Drop the episodes .zip here</span>
-      <span class="muted" style="font-size:13px">or click to choose · one .zip, or many .txt files (one per episode)</span>
+      <span class="big" id="drop-big">Drop the episodes .zip here</span>
+      <span class="muted" style="font-size:13px" id="drop-sub">or click to choose · one .zip, or many .txt files (one per episode)</span>
     </label>
     <div class="files" id="picked"></div>
 
-    <div class="field"><span>Show name</span><input type="text" id="name" placeholder="Taken from the file name if left blank"></div>
+    <div class="field" id="f-name"><span>Show name</span><input type="text" id="name" placeholder="Taken from the file name if left blank"></div>
+
+    <div class="field" id="f-show" hidden><span>Show</span>
+      <select id="show-sel" onchange="showInfo()">
+        {% for s in shows %}<option value="{{ s.id }}" data-eps="{{ s.episodes | join(',') }}" {% if preselect == s.id|string %}selected{% endif %}>{{ s.name }} · {{ s.episodes|length }} episodes</option>{% endfor %}
+      </select>
+      <div class="hint" id="show-info"></div>
+      <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="o-replace"> Replace episodes that already exist (same episode number)</label>
+    </div>
 
     <div class="field"><span>Options</span>
       <div class="opts">
@@ -54,6 +72,10 @@
         <label><input type="checkbox" id="o-bible" checked> Build a show bible</label>
       </div>
       <input type="text" id="o-eps" placeholder="Episodes to run, e.g. 1-5,9 (blank = all)">
+      <div class="opts" id="f-scope" hidden>
+        <label><input type="radio" name="scope" value="new" checked> Run only the uploaded episodes</label>
+        <label><input type="radio" name="scope" value="all"> Re-rank the whole show</label>
+      </div>
     </div>
 
     <div class="field" id="tok-field"><span>Admin token</span>
@@ -94,7 +116,37 @@ tok2.value = tokEl.value;
 if (tokEl.value) document.getElementById('tok-field').hidden = true;
 tok2.addEventListener('change', () => { tokEl.value = tok2.value; tokEl.dispatchEvent(new Event('change')); });
 
-let chosen = [];
+let chosen = [], mode = 'new';
+const SHOWS = {{ shows | tojson }};
+function setMode(m) {
+  mode = m;
+  document.getElementById('m-new').classList.toggle('on', m === 'new');
+  document.getElementById('m-add').classList.toggle('on', m === 'add');
+  document.getElementById('f-name').hidden = m !== 'new';
+  document.getElementById('f-show').hidden = m !== 'add';
+  document.getElementById('f-scope').hidden = m !== 'add';
+  document.getElementById('o-eps').hidden = m === 'add';
+  document.getElementById('drop-big').textContent = m === 'new' ? 'Drop the episodes .zip here' : 'Drop new episode files here';
+  document.getElementById('drop-sub').textContent = m === 'new' ? 'or click to choose · one .zip, or many .txt files (one per episode)' : 'one .txt per episode, or a .zip · the episode number is read from the script';
+  document.getElementById('go-btn').textContent = m === 'new' ? 'Upload & run full pipeline' : 'Add episodes & run';
+  showInfo();
+}
+function showInfo() {
+  const sel = document.getElementById('show-sel');
+  if (!sel.value) return;
+  const s = SHOWS.find(x => String(x.id) === sel.value);
+  const e = s.episodes;
+  document.getElementById('show-info').textContent = e.length ? `Has episodes ${compact(e)}. Next new number: ${e[e.length - 1] + 1}.` : 'No episodes yet.';
+}
+function compact(nums) {
+  const out = []; let a = nums[0], b = nums[0];
+  for (const n of nums.slice(1).concat([null])) {
+    if (n === b + 1) { b = n; continue; }
+    out.push(a === b ? `${a}` : `${a}–${b}`); a = b = n;
+  }
+  return out.join(', ');
+}
+if ({{ 'true' if preselect else 'false' }} && SHOWS.length) setMode('add');
 function showPicked() {
   const el = document.getElementById('picked');
   el.innerHTML = '';
@@ -126,10 +178,10 @@ function step(id, state, text) {
 document.querySelectorAll('.steps .ic').forEach(i => i.dataset.n = i.textContent);
 function fail(id, text) { step(id, 'fail', text); document.getElementById('go-btn').disabled = false; }
 
-function upload(fd) {
+function upload(fd, url) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
-    x.open('POST', '/shows');
+    x.open('POST', url);
     x.setRequestHeader('Authorization', authHeaders().Authorization);
     x.upload.onprogress = e => {
       if (!e.lengthComputable) return;
@@ -173,20 +225,38 @@ async function go(e) {
 
   const fd = new FormData();
   chosen.forEach(f => fd.append('files', f));
-  const name = document.getElementById('name').value.trim();
-  if (name) fd.append('name', name);
+  let url = '/shows';
+  if (mode === 'new') {
+    const name = document.getElementById('name').value.trim();
+    if (name) fd.append('name', name);
+  } else {
+    url = `/shows/${document.getElementById('show-sel').value}/episodes`;
+    fd.append('replace', document.getElementById('o-replace').checked ? 'true' : 'false');
+  }
 
-  let show;
-  try { show = await upload(fd); }
+  let show, res = null;
+  try { show = await upload(fd, url); if (mode === 'add') { res = show; show = res.show; } }
   catch (ex) {
     const msg = ex.message + (/token|401|403/i.test(ex.message) ? ' — check the admin token' : '');
     if (document.getElementById('s-parse').className === 'doing') fail('s-parse', msg); else fail('s-up', msg);
     if (/token|401|403/i.test(ex.message)) document.getElementById('tok-field').hidden = false;
     return;
   }
-  step('s-up', 'done');
+  step('s-up', 'done', 'Uploaded');
+  if (res) {
+    const changed = res.added.concat(res.replaced).sort((a, b) => a - b);
+    const bits = [];
+    if (res.added.length) bits.push(`added ${compact(res.added)}`);
+    if (res.replaced.length) bits.push(`replaced ${compact(res.replaced)}`);
+    if (res.skipped.length) bits.push(`skipped ${compact(res.skipped)} (already there)`);
+    if (!changed.length) return fail('s-parse', `Nothing new: ${bits.join(' · ')}. Tick “replace” to overwrite.`);
+    step('s-parse', 'done', `Episodes ${bits.join(' · ')} · show now has ${show.episode_count} episodes`);
+    const scope = document.querySelector('input[name=scope]:checked').value;
+    eps = scope === 'new' ? changed : [];
+  } else {
   const w = show.parse_warnings.length;
   step('s-parse', 'done', `${show.episode_count} episodes · ${show.event_count.toLocaleString()} timed events · ${Math.round(show.total_duration_s / 60)} min of script${w ? ` · ${w} warning${w > 1 ? 's' : ''}` : ''}`);
+  }
 
   step('s-run', 'doing', 'Queuing the run…');
   const body = { use_llm: document.getElementById('o-llm').checked, use_bible: document.getElementById('o-bible').checked };
