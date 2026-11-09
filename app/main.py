@@ -9,12 +9,13 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from app.api import promos, runs, shows, views
-from app.config import get_settings
+from app.config import get_settings, llm_ready, openai_settings
 from app.db.models import Run, Show
 from app.db.session import SessionLocal, get_db
 from app.ingest import ingest_show, load_dir
 from app.jobs import JobQueue
 from app.llm.client import FakeClient, GeminiClient
+from app.llm.openai_compat import OpenAICompatClient
 from app.pipeline.orchestrator import run_pipeline
 from app.seed import import_run
 
@@ -26,11 +27,10 @@ SEED_RUN = Path(__file__).resolve().parents[1] / "data" / "seed" / "seed_run.jso
 
 
 def llm_available() -> bool:
-    s = get_settings()
-    return s.llm_provider == "fake" or bool(s.api_keys)
+    return llm_ready(get_settings())
 
 
-_client: GeminiClient | None = None
+_client = None
 
 
 def make_client():
@@ -39,8 +39,12 @@ def make_client():
     s = get_settings()
     if s.llm_provider == "fake":
         return FakeClient(SessionLocal)
-    if not s.api_keys:
+    if not llm_ready(s):
         return None
+    if _client is None and s.llm_provider in ("huggingface", "openai"):
+        _client = OpenAICompatClient(SessionLocal, **openai_settings(s), rpm=s.openai_rpm,
+                                     timeout_s=s.openai_timeout_s, json_mode=s.openai_json_mode,
+                                     label=s.llm_provider)
     if _client is None:
         _client = GeminiClient(SessionLocal, api_keys=s.api_keys, models=s.model_list, rpm=s.gemini_rpm,
                                timeout_s=s.gemini_timeout_s)
@@ -103,6 +107,8 @@ def health(db: Session = Depends(get_db)):
     body = {"status": "ok" if db_status == "ok" else "degraded", "database": db_status,
             "llm": s.llm_provider if llm_available() else "not configured",
             "gemini_keys": len(s.api_keys), "gemini_models": s.model_list}
+    if (o := openai_settings(s)) is not None:
+        body["openai_compat"] = {"base_url": o["base_url"], "models": o["models"]}
     if _client is not None:
         body["router"] = _client.status()  # key labels and masked keys only
     return JSONResponse(body, status_code=200 if db_status == "ok" else 503)

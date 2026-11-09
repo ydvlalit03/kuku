@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.serializers import promo_out
-from app.config import get_settings
+from app.config import get_settings, llm_ready
 from app.db.models import Candidate, Episode, Event, LLMCall, Promo, Run, Show
 from app.db.session import get_db
 from app.pipeline.common import load_show
@@ -20,8 +20,7 @@ templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / 
 templates.env.filters["ts"] = fmt_ts
 
 def llm_ok() -> bool:
-    s = get_settings()
-    return s.llm_provider == "fake" or bool(s.api_keys)
+    return llm_ready(get_settings())
 
 
 HOOK_WINDOW_S = 3.0

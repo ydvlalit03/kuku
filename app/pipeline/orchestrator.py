@@ -37,7 +37,8 @@ class LLMRequired(ValueError):
 def resolve_config(body: dict | None, settings: Settings, llm_available: bool) -> dict:
     body = body or {}
     if not llm_available:
-        raise LLMRequired("no LLM configured: set GEMINI_API_KEYS (or LLM_PROVIDER=fake for an offline demo)")
+        raise LLMRequired("no LLM configured: set GEMINI_API_KEYS, or LLM_PROVIDER=huggingface + HF_TOKEN, "
+                          "or LLM_PROVIDER=openai + OPENAI_BASE_URL/OPENAI_API_KEY/OPENAI_MODELS")
     weights = {"hook": settings.weight_hook, "cliffhanger": settings.weight_cliffhanger,
                "standalone": settings.weight_standalone, **(body.get("weights") or {})}
     versions = {**DEFAULT_VERSIONS, **(body.get("prompt_versions") or {})}

@@ -70,6 +70,33 @@ key is tried; invalid key (400/401/403) → key disabled; 404 for a model → th
 5xx/timeout → model cools 30 s and the next model is tried. `llm_calls` records `model` and `key_slot`
 (1-based index, never the key). `/health` shows per-key status with masked keys.
 
+## Swapping the model (OpenAI-compatible)
+
+`app/llm/openai_compat.py` talks to any `POST {base_url}/chat/completions` endpoint. It asks for
+`response_format: json_schema`, falls back per model to `json_object` and then to the schema in the prompt,
+strips `<think>` blocks, falls back across `OPENAI_MODELS` on 404/429/5xx/timeouts, and turns HTTP 402 (no
+credits) into a resumable stop. Prompts, cache, validation and logging are shared with Gemini.
+
+| Setup | Variables |
+|---|---|
+| Hugging Face Inference Providers | `LLM_PROVIDER=huggingface`, `HF_TOKEN=hf_...` (needs Inference Providers credits; optional `OPENAI_MODELS`) |
+| Any OpenAI-compatible API (OpenAI, vLLM, Together, OpenRouter, Kuku's own) | `LLM_PROVIDER=openai`, `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODELS` |
+| Tuning | `OPENAI_RPM` (30), `OPENAI_TIMEOUT_S` (120), `OPENAI_JSON_MODE` (schema / object / prompt) |
+
+HF default models, picked 9 Nov 2026 from the router catalog (`GET https://router.huggingface.co/v1/models`:
+live, JSON-schema support, long context) and BenchLM's open-weight board:
+
+| Model | BenchLM open-weight rank | Cheapest live price (in/out per M tokens) | Est. cost per 50-episode show |
+|---|---|---|---|
+| `deepseek-ai/DeepSeek-V4.1-Flash` (default) | #4 | $0.20 / $0.60 | ≈ $0.20 |
+| `zai-org/GLM-5.3` (fallback) | #10 | $0.90 / $4.00 | ≈ $1.10 |
+| `Qwen/Qwen3.8-27B` (fallback; Cerebras ~850 tok/s) | #22 | $0.99 / $1.49 (Cerebras) | ≈ $0.80 |
+| `moonshotai/Kimi-K3` (quality option) | #2 | $2.85 / $14.25 | ≈ $3.90 |
+
+A show is ~152 calls, ~0.6M input and ~0.15M output tokens (estimate). Verified end to end through this
+client against Gemini's OpenAI endpoint (2 episodes, 8/8 calls OK, all schemas valid); not yet run against
+HF itself (needs an HF token with credits).
+
 ## Railway
 
 One project, two services: this repo (Dockerfile, `railway.toml` sets the `/health` check) and Postgres.
