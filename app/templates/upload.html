@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}New run · Promo Finder{% endblock %}
+
+{% block content %}
+<style>
+.newrun { max-width: 720px; margin: 0 auto; padding: 32px 0 8px; }
+.newrun h1 { font-size: clamp(24px, 4vw, 32px); letter-spacing: -.02em; margin: 0 0 6px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-top: 18px; }
+.drop { display: grid; place-items: center; text-align: center; gap: 6px; border: 2px dashed var(--border); border-radius: var(--radius); padding: 36px 16px; cursor: pointer; transition: border-color .15s, background .15s; }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop .big { font-size: 17px; font-weight: 600; }
+.drop input { display: none; }
+.files { margin-top: 12px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; }
+.field { display: grid; gap: 6px; margin-top: 16px; }
+.field > span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.field input[type=text], .field input[type=password] { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.opts label { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.go { width: 100%; padding: 12px; font-size: 15px; font-weight: 600; margin-top: 20px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; font-size: 14px; }
+.steps .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--surface-2); color: var(--muted); }
+.steps li.doing .ic { background: var(--accent-soft); color: var(--accent); animation: pulse 1.2s infinite; }
+.steps li.done .ic { background: var(--ok-soft); color: var(--ok); }
+.steps li.fail .ic { background: var(--bad-soft); color: var(--bad); }
+.steps .sub { color: var(--muted); font-size: 13px; }
+.bar { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+@keyframes pulse { 50% { opacity: .45; } }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
+.how div { font-size: 13px; color: var(--muted); }
+.how b { display: block; color: var(--text); font-size: 13px; }
+.prev { font-size: 13px; margin-top: 14px; }
+.prev a { margin-right: 10px; }
+</style>
+
+<section class="newrun">
+  <h1>Find promos in a show</h1>
+  <p class="muted" style="margin:0">Upload the episode screenplays. The full pipeline runs on its own: parse → show bible → propose → rules → validate → judge → rank. You get the top {{ top_n }} promo clips of 20–60 seconds.</p>
+
+  <form class="card" id="f" onsubmit="go(event)">
+    <label class="drop" id="drop">
+      <input type="file" id="files" accept=".zip,.txt" multiple>
+      <span class="big">Drop the episodes .zip here</span>
+      <span class="muted" style="font-size:13px">or click to choose · one .zip, or many .txt files (one per episode)</span>
+    </label>
+    <div class="files" id="picked"></div>
+
+    <div class="field"><span>Show name</span><input type="text" id="name" placeholder="Taken from the file name if left blank"></div>
+
+    <div class="field"><span>Options</span>
+      <div class="opts">
+        <label><input type="checkbox" id="o-llm" {% if llm_available %}checked{% else %}disabled{% endif %}> Use Gemini{% if not llm_available %} <span class="muted">(no key set — rule-only)</span>{% endif %}</label>
+        <label><input type="checkbox" id="o-bible" checked> Build a show bible</label>
+      </div>
+      <input type="text" id="o-eps" placeholder="Episodes to run, e.g. 1-5,9 (blank = all)">
+    </div>
+
+    <div class="field" id="tok-field"><span>Admin token</span>
+      <input type="password" id="tok2" placeholder="ADMIN_TOKEN" autocomplete="off">
+    </div>
+
+    <button class="btn primary go" id="go-btn" type="submit">Upload &amp; run full pipeline</button>
+  </form>
+
+  <div class="card" id="status" hidden>
+    <ul class="steps">
+      <li id="s-up"><span class="ic">1</span><div>Upload<div class="sub" id="s-up-t">Waiting</div><div class="bar"><i id="up-bar"></i></div></div></li>
+      <li id="s-parse"><span class="ic">2</span><div>Parse screenplays<div class="sub" id="s-parse-t">Waiting</div></div></li>
+      <li id="s-run"><span class="ic">3</span><div>Start pipeline<div class="sub" id="s-run-t">Waiting</div></div></li>
+    </ul>
+    <div class="msg err" id="err" style="margin-top:12px"></div>
+  </div>
+
+  <div class="how">
+    <div><b>Timestamps are exact</b>The model picks event IDs; times come from the script.</div>
+    <div><b>Hard rules</b>20–60 s, never cut mid-line, near-duplicates removed.</div>
+    <div><b>Resumable</b>If the server restarts, the run picks up where it stopped.</div>
+  </div>
+
+  {% if shows %}
+  <div class="prev muted">Shows already uploaded:
+    {% for s in shows %}{% if s.latest %}<a href="/runs/{{ s.latest }}/view">{{ s.name }}</a>{% else %}<span>{{ s.name }}</span>{% endif %}{% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const drop = document.getElementById('drop'), input = document.getElementById('files');
+const tok2 = document.getElementById('tok2');
+tok2.value = tokEl.value;
+if (tokEl.value) document.getElementById('tok-field').hidden = true;
+tok2.addEventListener('change', () => { tokEl.value = tok2.value; tokEl.dispatchEvent(new Event('change')); });
+
+let chosen = [];
+function showPicked() {
+  const el = document.getElementById('picked');
+  el.innerHTML = '';
+  const kb = chosen.reduce((a, f) => a + f.size, 0) / 1024;
+  if (!chosen.length) return;
+  const head = document.createElement('span');
+  head.className = 'pill accent';
+  head.textContent = `${chosen.length} file${chosen.length > 1 ? 's' : ''} · ${kb > 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb.toFixed(0) + ' KB'}`;
+  el.appendChild(head);
+  for (const f of chosen.slice(0, 6)) { const p = document.createElement('span'); p.className = 'pill'; p.textContent = f.name; el.appendChild(p); }
+  if (chosen.length > 6) { const p = document.createElement('span'); p.className = 'pill'; p.textContent = `+${chosen.length - 6} more`; el.appendChild(p); }
+  const nameEl = document.getElementById('name');
+  if (!nameEl.value && chosen.length === 1) nameEl.placeholder = chosen[0].name.replace(/\.(zip|txt)$/i, '');
+}
+input.addEventListener('change', () => { chosen = [...input.files]; showPicked(); });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => {
+  chosen = [...e.dataTransfer.files].filter(f => /\.(zip|txt)$/i.test(f.name));
+  showPicked();
+});
+
+function step(id, state, text) {
+  const li = document.getElementById(id);
+  li.className = state;
+  li.querySelector('.ic').textContent = state === 'done' ? '✓' : state === 'fail' ? '!' : li.querySelector('.ic').dataset.n || li.querySelector('.ic').textContent;
+  if (text !== undefined) document.getElementById(id + '-t').textContent = text;
+}
+document.querySelectorAll('.steps .ic').forEach(i => i.dataset.n = i.textContent);
+function fail(id, text) { step(id, 'fail', text); document.getElementById('go-btn').disabled = false; }
+
+function upload(fd) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/shows');
+    x.setRequestHeader('Authorization', authHeaders().Authorization);
+    x.upload.onprogress = e => {
+      if (!e.lengthComputable) return;
+      const pct = Math.round(100 * e.loaded / e.total);
+      document.getElementById('up-bar').style.width = pct + '%';
+      document.getElementById('s-up-t').textContent = pct < 100 ? `Uploading… ${pct}%` : 'Uploaded, parsing…';
+      if (pct >= 100) { step('s-up', 'done'); step('s-parse', 'doing', 'Reading every scene, line and timestamp…'); }
+    };
+    x.onload = () => {
+      let body = null; try { body = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300) resolve(body);
+      else reject(new Error((body && body.detail) || `HTTP ${x.status}`) );
+    };
+    x.onerror = () => reject(new Error('Network error'));
+    x.send(fd);
+  });
+}
+
+async function go(e) {
+  e.preventDefault();
+  const err = document.getElementById('err');
+  err.textContent = '';
+  if (!chosen.length) { input.click(); return; }
+  if (!tokEl.value.trim()) { document.getElementById('tok-field').hidden = false; tok2.focus(); return; }
+  let eps = [];
+  try {
+    for (const part of document.getElementById('o-eps').value.split(',').map(x => x.trim()).filter(Boolean)) {
+      const m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (m) for (let i = +m[1]; i <= +m[2]; i++) eps.push(i);
+      else if (/^\d+$/.test(part)) eps.push(+part);
+      else throw new Error('Bad episode list: ' + part);
+    }
+  } catch (ex) { err.textContent = ex.message; return; }
+
+  document.getElementById('go-btn').disabled = true;
+  document.getElementById('status').hidden = false;
+  document.getElementById('status').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  ['s-up', 's-parse', 's-run'].forEach(id => step(id, '', 'Waiting'));
+  document.getElementById('up-bar').style.width = '0';
+  step('s-up', 'doing', 'Uploading…');
+
+  const fd = new FormData();
+  chosen.forEach(f => fd.append('files', f));
+  const name = document.getElementById('name').value.trim();
+  if (name) fd.append('name', name);
+
+  let show;
+  try { show = await upload(fd); }
+  catch (ex) {
+    const msg = ex.message + (/token|401|403/i.test(ex.message) ? ' — check the admin token' : '');
+    if (document.getElementById('s-parse').className === 'doing') fail('s-parse', msg); else fail('s-up', msg);
+    if (/token|401|403/i.test(ex.message)) document.getElementById('tok-field').hidden = false;
+    return;
+  }
+  step('s-up', 'done');
+  const w = show.parse_warnings.length;
+  step('s-parse', 'done', `${show.episode_count} episodes · ${show.event_count.toLocaleString()} timed events · ${Math.round(show.total_duration_s / 60)} min of script${w ? ` · ${w} warning${w > 1 ? 's' : ''}` : ''}`);
+
+  step('s-run', 'doing', 'Queuing the run…');
+  const body = { use_llm: document.getElementById('o-llm').checked, use_bible: document.getElementById('o-bible').checked };
+  if (eps.length) body.episodes = eps;
+  const r = await fetch(`/shows/${show.show_id}/runs`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) return fail('s-run', 'Run did not start: ' + await apiError(r));
+  const run = await r.json();
+  step('s-run', 'done', `Run ${run.run_id} started — opening live progress…`);
+  setTimeout(() => location.href = `/runs/${run.run_id}/view`, 600);
+}
+</script>
+{% endblock %}

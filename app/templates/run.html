@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ show.name }} · Promo Finder{% endblock %}
-{% block head %}{% if active %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+
 
 {% block nav %}
 <select class="btn" aria-label="Run" onchange="location.href='/runs/'+this.value+'/view'" style="margin-left:8px;max-width:46vw">
@@ -22,6 +22,20 @@
 .notes { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 13px; margin: 12px 0; }
 .notes ul { margin: 0; padding-left: 18px; }
 .progress { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.pipe { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin: 14px 0; box-shadow: var(--shadow); }
+.pipe-h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.stages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stages li { display: grid; grid-template-columns: 14px 1fr; gap: 8px; padding: 10px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
+.stages li .v { font-size: 12px; margin-top: 2px; }
+.stages .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); margin-top: 4px; }
+.stages li.done .dot { background: var(--ok); } .stages li.done .v { color: var(--ok); }
+.stages li.doing { background: var(--accent-soft); } .stages li.doing .dot { background: var(--accent); animation: pulse 1.2s infinite; }
+.stages li.skipped { opacity: .55; }
+.stages li.stopped .dot { background: var(--bad); }
+.mini { height: 4px; background: color-mix(in srgb, var(--faint) 30%, transparent); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.mini i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+.stages li.done .mini i { width: 100%; background: var(--ok); }
+@keyframes pulse { 50% { opacity: .35; } }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 28px 0 12px; }
 .toolbar h2 { font-size: 18px; margin: 0; letter-spacing: -.01em; }
 
@@ -113,12 +127,17 @@ details.sect > summary::-webkit-details-marker { display: none; }
 {% endif %}
 
 {% if active or run.status in ('failed', 'interrupted') %}
-<div class="progress">
-  {% for st in ['bible', 'propose', 'rules', 'validate', 'judge', 'rank'] %}
-    {% set v = run.progress.get(st) %}
-    <span class="pill {{ 'ok' if v else '' }}">{{ st }}{% if v %}: {{ v if v is string else (v.valid ~ ' valid') }}{% endif %}</span>
-  {% endfor %}
-  {% if run.status in ('failed', 'interrupted') %}<button class="btn" onclick="resumeRun(this)">Resume</button><span class="msg" id="resume-msg"></span>{% endif %}
+<div class="pipe" id="pipe" data-status="{{ run.status }}">
+  <div class="pipe-h"><b id="pipe-title">{{ 'Pipeline running' if active else 'Pipeline stopped' }}</b>
+    <span class="muted" id="pipe-time"></span><span class="spacer"></span>
+    {% if run.status in ('failed', 'interrupted') %}<button class="btn primary" onclick="resumeRun(this)">Resume run</button>{% endif %}
+  </div>
+  <ol class="stages">
+    {% for st, label, help in [('bible','Show bible','who is who, the main arcs'), ('propose','Propose','Gemini picks moments per episode'), ('rules','Rule windows','keyword + emotion backups'), ('validate','Validate','20–60 s, clean cuts, no dupes'), ('judge','Judge','hook / cliffhanger / standalone'), ('rank','Rank','best clips, ≤3 per episode')] %}
+    <li data-stage="{{ st }}"><span class="dot"></span><div><b>{{ label }}</b><div class="v muted">{{ help }}</div><div class="mini"><i></i></div></div></li>
+    {% endfor %}
+  </ol>
+  <span class="msg" id="resume-msg"></span>
 </div>
 {% endif %}
 
@@ -194,7 +213,7 @@ details.sect > summary::-webkit-details-marker { display: none; }
 {% elif not active %}
 <div class="empty" style="margin-top:24px">This run produced no promos.</div>
 {% else %}
-<div class="empty" style="margin-top:24px">Run in progress — this page refreshes every 3 seconds.</div>
+<div class="empty" style="margin-top:24px">Promos show up here as soon as ranking finishes — this page updates on its own.</div>
 {% endif %}
 
 {% if candidates %}
@@ -232,6 +251,53 @@ details.sect > summary::-webkit-details-marker { display: none; }
 {% block scripts %}
 <script>
 document.body.classList.add('hide-camera');
+const STAGES = ['bible', 'propose', 'rules', 'validate', 'judge', 'rank'];
+function paintPipe(run) {
+  const pipe = document.getElementById('pipe');
+  if (!pipe) return;
+  const p = run.progress || {};
+  const lastDone = run.last_finished_stage ? STAGES.indexOf(run.last_finished_stage) : -1;
+  const active = run.status === 'queued' || run.status === 'running';
+  let current = -1;
+  STAGES.forEach((st, i) => {
+    const li = pipe.querySelector(`[data-stage="${st}"]`);
+    const v = p[st];
+    let cls = '', text = null, pct = 0;
+    if (v === 'skipped') { cls = 'skipped'; text = 'skipped'; }
+    else if (i <= lastDone) { cls = 'done'; }
+    if (v !== undefined && v !== 'skipped') {
+      text = typeof v === 'string' ? v : (v.valid !== undefined ? `${v.valid} valid · ${v.rejected || 0} rejected` : JSON.stringify(v));
+      const m = typeof v === 'string' && v.match(/^(\d+)\/(\d+)/);
+      if (m) pct = 100 * m[1] / m[2];
+    }
+    if (!cls && current < 0 && v !== 'skipped') { current = i; cls = active ? 'doing' : 'stopped'; if (!text) text = active ? (run.status === 'queued' ? 'queued…' : 'working…') : 'stopped here'; }
+    li.className = cls;
+    if (text) li.querySelector('.v').textContent = text;
+    li.querySelector('.mini i').style.width = cls === 'done' ? '100%' : pct + '%';
+  });
+  document.getElementById('pipe-title').textContent = active ? (run.status === 'queued' ? 'Queued — starting soon' : `Running · ${STAGES[current] || ''}`) : run.status === 'done' ? 'Done' : `Run ${run.status}`;
+  if (run.started_at && active) {
+    const secs = Math.max(0, (Date.now() - Date.parse(run.started_at + (/[zZ]|[+-]\d\d:?\d\d$/.test(run.started_at) ? '' : 'Z'))) / 1000);
+    document.getElementById('pipe-time').textContent = `· ${Math.floor(secs / 60)}m ${Math.floor(secs % 60)}s`;
+  }
+}
+paintPipe({{ {"status": run.status, "progress": run.progress, "last_finished_stage": run.stage, "started_at": run.started_at.isoformat() if run.started_at else None} | tojson }});
+{% if active %}
+(function poll() {
+  setTimeout(async () => {
+    try {
+      const r = await fetch('/runs/{{ run.id }}');
+      if (r.ok) {
+        const run = await r.json();
+        paintPipe(run);
+        if (run.status !== 'queued' && run.status !== 'running') return location.reload();
+      }
+    } catch (e) {}
+    poll();
+  }, 2500);
+})();
+{% endif %}
+
 function parseEps(s) {
   const out = [];
   for (const part of s.split(',').map(x => x.trim()).filter(Boolean)) {

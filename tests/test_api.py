@@ -92,3 +92,9 @@ def test_results_page_renders(sample_files):
             v = c.get(f"/runs/{run_id}/view")
             assert v.status_code == 200
         assert c.get("/runs/999999/view").status_code == 404
+
+
+def test_upload_page_renders():
+    with TestClient(app) as c:
+        r = c.get("/new")
+        assert r.status_code == 200 and "Upload &amp; run full pipeline" in r.text

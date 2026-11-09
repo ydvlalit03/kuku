@@ -113,6 +113,16 @@ def index(request: Request, db: Session = Depends(get_db)):
                                                               "llm_available": bool(get_settings().api_keys)})
 
 
+@router.get("/new", response_class=HTMLResponse)
+def new_run(request: Request, db: Session = Depends(get_db)):
+    shows = []
+    for s in db.scalars(select(Show).order_by(Show.id.desc()).limit(10)).all():
+        latest = db.scalar(select(Run.id).where(Run.show_id == s.id).order_by(Run.id.desc()))
+        shows.append({"name": s.name, "latest": latest})
+    return templates.TemplateResponse(request, "upload.html", {
+        "shows": shows, "llm_available": bool(get_settings().api_keys), "top_n": get_settings().top_n})
+
+
 @router.get("/runs/{run_id}/view", response_class=HTMLResponse)
 def run_view(run_id: int, request: Request, db: Session = Depends(get_db)):
     run = db.get(Run, run_id)

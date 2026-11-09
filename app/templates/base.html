@@ -73,6 +73,7 @@ footer { color: var(--faint); font-size: 12px; padding: 32px 0 48px; text-align:
   <a class="brand" href="/"><span class="dot"></span>Promo Finder</a>
   {% block nav %}{% endblock %}
   <span class="spacer"></span>
+  <a class="btn primary" href="/new">+ New run</a>
   <button class="btn" onclick="document.getElementById('admin').showModal()">Admin</button>
 </div></header>
 
@@ -90,10 +91,7 @@ footer { color: var(--faint); font-size: 12px; padding: 32px 0 48px; text-align:
     {% block admin_run %}{% endblock %}
     <div>
       <h4>Upload a show</h4>
-      <input type="text" id="up-name" placeholder="Show name (optional)" style="margin-bottom:8px">
-      <input type="file" id="up-files" accept=".zip,.txt" multiple>
-      <div style="margin-top:8px"><button class="btn" onclick="uploadShow(this)">Upload &amp; parse</button></div>
-      <div class="msg" id="up-msg"></div>
+      <a class="btn primary" href="/new">Open the upload page</a>
     </div>
   </div>
 </dialog>
@@ -107,23 +105,6 @@ function authHeaders() { return { 'Authorization': 'Bearer ' + tokEl.value.trim(
 function setMsg(id, text, ok) { const el = document.getElementById(id); el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
 async function apiError(r) { try { const j = await r.json(); return j.detail || r.statusText; } catch (e) { return r.statusText; } }
 
-async function uploadShow(btn) {
-  const files = document.getElementById('up-files').files;
-  if (!files.length) return setMsg('up-msg', 'Pick a .zip or .txt files first.');
-  const fd = new FormData();
-  for (const f of files) fd.append('files', f);
-  const name = document.getElementById('up-name').value.trim();
-  if (name) fd.append('name', name);
-  btn.disabled = true; setMsg('up-msg', 'Uploading…', true);
-  const r = await fetch('/shows', { method: 'POST', headers: authHeaders(), body: fd });
-  btn.disabled = false;
-  if (!r.ok) return setMsg('up-msg', 'Failed: ' + await apiError(r));
-  const s = await r.json();
-  setMsg('up-msg', `Show ${s.show_id}: ${s.episode_count} episodes, ${s.event_count} events, ${s.parse_warnings.length} warnings. Starting a run…`, true);
-  const rr = await fetch(`/shows/${s.show_id}/runs`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
-  if (!rr.ok) return setMsg('up-msg', 'Uploaded, but run failed to start: ' + await apiError(rr));
-  location.href = `/runs/${(await rr.json()).run_id}/view`;
-}
 </script>
 {% block scripts %}{% endblock %}
 </body>
