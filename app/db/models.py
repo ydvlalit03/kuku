@@ -166,6 +166,21 @@ class LLMCall(Base):
     tokens_in: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tokens_out: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(24))  # ok | cache_hit | invalid_json | error
-    model: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
     key_slot: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1-based key index, never the key
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class LLMProvider(Base):
+    """Model/provider settings edited from the Settings page. One row per provider kind; at most one
+    is active. API keys are stored Fernet-encrypted (app/secrets.py); only masks leave the server."""
+    __tablename__ = "llm_providers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(24), unique=True)  # gemini | huggingface | openai
+    label: Mapped[str] = mapped_column(String(64), default="")  # e.g. "Kuku model"
+    base_url: Mapped[str] = mapped_column(Text, default="")
+    models: Mapped[list] = mapped_column(JSON, default=list)  # fallback order
+    json_mode: Mapped[str] = mapped_column(String(16), default="schema")
+    keys: Mapped[list] = mapped_column(JSON, default=list)  # [{"id", "enc", "mask", "added_at"}]
+    active: Mapped[bool] = mapped_column(default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

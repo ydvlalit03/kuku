@@ -1,0 +1,134 @@
+{% macro status_pill(status) -%}
+<span class="pill {{ 'ok' if status == 'done' else 'bad' if status == 'failed' else 'warn' if status in ('interrupted',) else 'info' }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro meters(p, with_reasons=False) -%}
+<div class="meters">
+  {% for key, label, cls in [('hook', 'Hook', 'h'), ('cliffhanger', 'Cliffhanger', 'c'), ('standalone', 'Standalone', 's')] %}
+  {% set d = p.detail.get(key) if p.detail else none %}
+  <div class="meter {{ cls }}">
+    <div class="lab"><span>{{ label }}{% if d %} <span class="conf {{ d.confidence }}" title="judge's own confidence">{{ d.confidence }}</span>{% endif %}</span>
+      <span><b style="color:var(--text)">{{ p.scores[key] }}</b>{% if d and d.llm_score != p.scores[key] %} <s class="faint" title="capped: evidence not where the brief requires">{{ d.llm_score }}</s>{% endif %}</span></div>
+    <div class="track"><div class="fill" style="width:{{ p.scores[key] * 10 }}%"></div></div>
+    {% if with_reasons and d %}<div class="small muted" style="margin-top:6px;line-height:1.45">{{ d.reasoning }} <span class="mono faint" title="evidence event">{{ d.evidence }}</span></div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro promo_card(p, run_id) -%}
+<a class="promo {{ 'top3' if p.rank <= 3 else '' }}" id="p{{ p.rank }}" href="/r/{{ run_id }}/p/{{ p.rank }}">
+  <div class="rank">#{{ p.rank }}</div>
+  <div>
+    <div class="p-head">
+      {% for s in p.segments %}<span class="ep">Ep {{ s.episode }}</span><span class="mono muted">{{ s.start }} → {{ s.end }}</span>{% endfor %}
+      <span class="pill">{{ p.duration_s }}s</span>
+      {% if p.highlight %}<span class="pill accent">{{ p.highlight.rule.replace('_', ' ') }}</span>{% endif %}
+      {% if p.detail.trope %}<span class="pill">{{ p.detail.trope }}</span>{% endif %}
+      {% if p.detail.spoiler %}<span class="pill {{ 'bad' if p.detail.spoiler == 'high' else 'warn' if p.detail.spoiler == 'medium' else 'ok' }}">spoiler {{ p.detail.spoiler }}</span>{% endif %}
+      <span class="final">{{ "%.2f"|format(p.scores.final) }} <small>/ 10</small></span>
+    </div>
+    <div class="beats">
+      <div class="beat hook"><b>Hook · first 3s</b>{{ p.hook or '—' }}</div>
+      <div class="beat cliff"><b>Cliffhanger · the cut</b>{{ p.cliffhanger or '—' }}</div>
+    </div>
+    <div class="why">{{ p.why }}</div>
+    {% if p.rank_reason %}<div class="reason">{{ p.rank_reason }}</div>{% endif %}
+    {{ meters(p) }}
+    {% if p.failure_tags %}<div class="foot">{% for t in p.failure_tags %}<span class="pill bad">{{ t.replace('_', ' ') }}</span>{% endfor %}</div>{% endif %}
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro run_head(show, run, llm_label, tab, n_promos, cand, active) -%}
+<div class="page-head">
+  <div class="crumbs"><a href="/">Shows</a> / <a href="/shows/{{ show.id }}/view">{{ show.name }}</a> / Run {{ run.id }}</div>
+  <div class="row">
+    <h1 style="margin:0">Run {{ run.id }}</h1>
+    {{ status_pill(run.status) }}
+    <span class="pill info" title="model used">{{ llm_label }}</span>
+    <span class="spacer"></span>
+    {% if run.status in ('failed', 'interrupted') %}<button class="btn primary" onclick="resumeRun(this, {{ run.id }})">Resume run</button>{% endif %}
+    <a class="btn" href="/new?show={{ show.id }}">New run</a>
+  </div>
+  <div class="sub small muted">
+    {{ show.name }}{% if run.config_json.get('episodes') %} · episodes {{ run.config_json.episodes|join(', ') if run.config_json.episodes|length < 8 else (run.config_json.episodes|length ~ ' selected') }}{% endif %}
+    {% if run.finished_at %} · finished {{ run.finished_at.strftime('%d %b %Y, %H:%M') }} UTC{% elif run.started_at %} · started {{ run.started_at.strftime('%d %b %Y, %H:%M') }} UTC{% endif %}
+    <span class="msg" id="resume-msg"></span>
+  </div>
+</div>
+<div class="tabs">
+  <a href="/r/{{ run.id }}" class="{{ 'on' if tab == 'overview' }}">Overview</a>
+  <a href="/r/{{ run.id }}/promos" class="{{ 'on' if tab == 'promos' }}">Promos<span class="count">{{ n_promos }}</span></a>
+  <a href="/r/{{ run.id }}/candidates" class="{{ 'on' if tab == 'candidates' }}">Candidates<span class="count">{{ cand.total }}</span></a>
+  <span class="spacer"></span>
+  <a href="/runs/{{ run.id }}/promos?format=csv" title="download">CSV</a>
+  <a href="/runs/{{ run.id }}/promos" title="raw JSON">JSON</a>
+</div>
+{%- endmacro %}
+
+{% macro tracker(stages, active, run) -%}
+<div class="card" id="pipe">
+  <div class="row" style="margin-bottom:12px"><b id="pipe-title">{{ 'Pipeline running' if active else ('Pipeline' if run.status == 'done' else 'Pipeline stopped') }}</b><span class="muted small" id="pipe-time"></span></div>
+  <ol class="stages">
+    {% for s in stages %}<li data-stage="{{ s.key }}"><span class="sdot"></span><div><b>{{ s.label }}</b><div class="v">{{ s.help }}</div><div class="mini"><i></i></div></div></li>{% endfor %}
+  </ol>
+</div>
+{%- endmacro %}
+
+{% macro run_scripts(run, pipe_state, active) -%}
+<script>
+const STAGES = ['bible', 'highlights', 'boundaries', 'validate', 'judge', 'rank'];
+function paintPipe(run) {
+  const pipe = document.getElementById('pipe');
+  if (!pipe) return;
+  const p = run.progress || {};
+  const lastDone = run.last_finished_stage ? STAGES.indexOf(run.last_finished_stage) : -1;
+  const active = run.status === 'queued' || run.status === 'running';
+  let current = -1;
+  STAGES.forEach((st, i) => {
+    const li = pipe.querySelector(`[data-stage="${st}"]`);
+    if (!li) return;
+    const v = p[st];
+    let cls = '', text = null, pct = 0;
+    if (v === 'skipped') { cls = 'skipped'; text = 'skipped'; }
+    else if (i <= lastDone || run.status === 'done') { cls = 'done'; }
+    if (v !== undefined && v !== 'skipped') {
+      text = typeof v === 'string' ? v : (v.valid !== undefined ? `${v.valid} valid · ${v.rejected || 0} rejected` : JSON.stringify(v));
+      const m = typeof v === 'string' && v.match(/^(\d+)\/(\d+)/);
+      if (m) pct = 100 * m[1] / m[2];
+    }
+    if (!cls && current < 0 && run.status !== 'done') { current = i; cls = active ? 'doing' : 'stopped'; if (!text) text = active ? (run.status === 'queued' ? 'queued…' : 'working…') : 'stopped here'; }
+    li.className = cls;
+    if (text) li.querySelector('.v').textContent = text;
+    li.querySelector('.mini i').style.width = cls === 'done' ? '100%' : pct + '%';
+  });
+  const title = document.getElementById('pipe-title');
+  if (title) title.textContent = active ? (run.status === 'queued' ? 'Queued — starting soon' : `Running · ${STAGES[current] || ''}`) : run.status === 'done' ? 'Pipeline' : `Stopped (${run.status})`;
+  if (run.started_at && active) {
+    const secs = Math.max(0, (Date.now() - Date.parse(run.started_at + (/[zZ]|[+-]\d\d:?\d\d$/.test(run.started_at) ? '' : 'Z'))) / 1000);
+    document.getElementById('pipe-time').textContent = `· ${Math.floor(secs / 60)}m ${Math.floor(secs % 60)}s`;
+  }
+}
+paintPipe({{ pipe_state | tojson }});
+{% if active %}
+(function poll() {
+  setTimeout(async () => {
+    try {
+      const r = await fetch('/runs/{{ run.id }}');
+      if (r.ok) { const x = await r.json(); paintPipe(x); if (x.status !== 'queued' && x.status !== 'running') return location.reload(); }
+    } catch (e) {}
+    poll();
+  }, 2500);
+})();
+{% endif %}
+async function resumeRun(btn, id) {
+  if (needToken()) return;
+  btn.disabled = true;
+  const r = await fetch(`/runs/${id}/resume`, { method: 'POST', headers: authHeaders() });
+  btn.disabled = false;
+  if (!r.ok) return setMsg('resume-msg', 'Resume failed: ' + await apiError(r));
+  location.reload();
+}
+</script>
+{%- endmacro %}

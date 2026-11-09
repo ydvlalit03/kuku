@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import promo_card, status_pill %}
+{% block title %}Shows · Promo Finder{% endblock %}
+{% block content %}
+<style>
+.hero { padding: 36px 0 8px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: end; }
+.hero p { color: var(--muted); margin: 6px 0 0; max-width: 620px; }
+.steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.steps3 div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: var(--muted); }
+.steps3 b { display: block; color: var(--text); font-size: 13px; }
+.showcard { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; text-decoration: none; }
+.showcard:hover { border-color: var(--border-2); }
+.showcard h3 { margin: 0; font-size: 16px; }
+@media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
+</style>
+
+<section class="hero">
+  <div>
+    <h1>Find the promos in a microdrama</h1>
+    <p>Reads every episode's screenplay and returns ranked 20–60 second promo clips — exact timestamps, the hook, the cliffhanger and why each works. Built for Kuku's promo editors.</p>
+  </div>
+  <div class="steps3">
+    <div><b>1 · Upload</b>episode scripts (.zip or .txt)</div>
+    <div><b>2 · Run</b>LLM finds and judges moments</div>
+    <div><b>3 · Review</b>ranked promos with evidence</div>
+  </div>
+</section>
+
+{% if featured %}
+<div class="section">
+  <div class="section-h">
+    <h2>Top promos · {{ featured_show.name }}</h2>
+    <span class="pill info">{{ featured_llm }}</span>
+    <span class="spacer"></span>
+    <a class="btn" href="/r/{{ featured.id }}/promos">All promos of run {{ featured.id }} →</a>
+  </div>
+  {% for p in featured_cards %}{{ promo_card(p, featured.id) }}{% endfor %}
+</div>
+{% endif %}
+
+<div class="section">
+  <div class="section-h"><h2>Shows</h2><span class="spacer"></span><a class="btn primary" href="/new">+ Upload a show</a></div>
+  {% if shows %}
+  <div class="grid2">
+    {% for s in shows %}
+    <a class="card showcard" href="/shows/{{ s.show.id }}/view">
+      <div>
+        <h3>{{ s.show.name }}</h3>
+        <div class="small muted">{{ s.n_eps }} episodes · {{ s.runs }} run{{ '' if s.runs == 1 else 's' }}</div>
+      </div>
+      <div style="text-align:right">
+        {% if s.latest %}{{ status_pill(s.latest.status) }}{% endif %}
+        {% if s.latest_done %}<div class="small muted" style="margin-top:4px">{{ s.promos }} promos in run {{ s.latest_done.id }}</div>{% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">No shows yet. <a class="link" href="/new">Upload episode screenplays</a> to find promos.</div>
+  {% endif %}
+</div>
+{% endblock %}

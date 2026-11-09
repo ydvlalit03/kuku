@@ -32,6 +32,8 @@ async def start_run(show_id: int, request: Request, body: dict | None = Body(Non
         cfg = resolve_config(body, get_settings(), request.app.state.llm_available())
     except LLMRequired as e:
         raise HTTPException(422, str(e)) from e
+    if (llm := request.app.state.current_llm()) is not None:
+        cfg["llm"] = llm.public()  # which provider/models this run was started with (no keys)
     run = Run(show_id=show_id, status="queued", config_json=cfg, prompt_versions=cfg["prompt_versions"],
               progress={"notes": cfg["notes"]} if cfg["notes"] else {})
     db.add(run)

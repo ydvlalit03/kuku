@@ -48,7 +48,8 @@
     <button type="button" id="m-add" onclick="setMode('add')" {% if not shows %}disabled title="Upload a show first"{% endif %}>Add episodes to a show</button>
   </div>
 
-  {% if not llm_available %}<div class="msg err" style="margin-top:14px">No LLM is configured on this server (set GEMINI_API_KEYS), so runs cannot start.</div>{% endif %}
+  {% if not llm_available %}<div class="notes" style="margin-top:14px">No model is configured, so runs cannot start. <a class="link" href="/settings">Add a model and key in Models &amp; keys</a>.</div>
+  {% else %}<div class="small muted" style="margin-top:10px">Runs use <span class="pill info">{{ llm_label }}</span> · <a class="link" href="/settings">change</a></div>{% endif %}
   <form class="card" id="f" onsubmit="go(event)">
     <label class="drop" id="drop">
       <input type="file" id="files" accept=".zip,.txt" multiple>
@@ -102,7 +103,7 @@
 
   {% if shows %}
   <div class="prev muted">Shows already uploaded:
-    {% for s in shows %}{% if s.latest %}<a href="/runs/{{ s.latest }}/view">{{ s.name }}</a>{% else %}<span>{{ s.name }}</span>{% endif %}{% endfor %}
+    {% for s in shows %}{% if s.latest %}<a href="/r/{{ s.latest }}">{{ s.name }}</a>{% else %}<span>{{ s.name }}</span>{% endif %}{% endfor %}
   </div>
   {% endif %}
 </section>
@@ -265,7 +266,7 @@ async function go(e) {
   if (!r.ok) return fail('s-run', 'Run did not start: ' + await apiError(r));
   const run = await r.json();
   step('s-run', 'done', `Run ${run.run_id} started — opening live progress…`);
-  setTimeout(() => location.href = `/runs/${run.run_id}/view`, 600);
+  setTimeout(() => location.href = `/r/${run.run_id}`, 600);
 }
 </script>
 {% endblock %}

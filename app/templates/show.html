@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_pill %}
+{% block title %}{{ show.name }} · Promo Finder{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="crumbs"><a href="/">Shows</a> / {{ show.name }}</div>
+  <div class="row">
+    <h1 style="margin:0">{{ show.name }}</h1>
+    <span class="spacer"></span>
+    <a class="btn" href="/new?show={{ show.id }}">+ Add episodes</a>
+    <button class="btn primary" onclick="startRun(this)">Run on all episodes</button>
+  </div>
+  <div class="sub small muted">{{ episodes|length }} episodes · {{ total_min }} min of script · uploaded {{ show.created_at.strftime('%d %b %Y') }}<span class="msg" id="run-msg"></span></div>
+</div>
+
+<div class="section">
+  <div class="section-h"><h2>Runs</h2></div>
+  {% if runs %}
+  <div class="tablebox"><table class="tbl">
+    <thead><tr><th>Run</th><th>Status</th><th>Model</th><th>Episodes</th><th>Candidates</th><th>Promos</th><th>Started</th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr class="click" onclick="location.href='/r/{{ r.run.id }}'">
+        <td class="num"><a class="link" href="/r/{{ r.run.id }}">Run {{ r.run.id }}</a></td>
+        <td>{{ status_pill(r.run.status) }}</td>
+        <td class="small">{{ r.llm }}</td>
+        <td class="small">{{ (r.eps|join(', ') if r.eps|length < 6 else r.eps|length ~ ' selected') if r.eps else 'all' }}</td>
+        <td class="num">{{ r.cands }}</td>
+        <td class="num">{{ r.promos }}</td>
+        <td class="small muted">{{ r.run.started_at.strftime('%d %b, %H:%M') if r.run.started_at else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<div class="empty">No runs yet.</div>{% endif %}
+</div>
+
+<div class="section">
+  <div class="section-h"><h2>Episodes</h2>{% if show.parse_warnings %}<span class="pill warn">{{ show.parse_warnings|length }} parse warnings</span>{% endif %}</div>
+  <div class="tablebox"><table class="tbl">
+    <thead><tr><th>#</th><th>Length</th><th>Events</th><th>Logline</th></tr></thead>
+    <tbody>
+    {% for e in episodes %}
+      <tr><td class="num">{{ e.ep.number }}</td><td class="num">{{ e.ep.duration_s|round(0)|int }}s</td><td class="num">{{ e.events }}</td><td class="small">{{ e.ep.logline }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if show.parse_warnings %}<details style="margin-top:10px"><summary class="small muted">Parse warnings</summary><ul class="small">{% for w in show.parse_warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function startRun(btn) {
+  if (needToken()) return;
+  btn.disabled = true;
+  const r = await fetch('/shows/{{ show.id }}/runs', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: '{}' });
+  btn.disabled = false;
+  if (!r.ok) return setMsg('run-msg', ' · ' + await apiError(r));
+  location.href = '/r/' + (await r.json()).run_id;
+}
+</script>
+{% endblock %}

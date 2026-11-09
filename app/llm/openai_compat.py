@@ -130,7 +130,7 @@ class OpenAICompatClient(BaseLLMClient):
                 if r.status_code == 402:
                     self._log_fail(task, model, t0, "quota_exhausted")
                     raise QuotaExhausted(f"{task}: {self.label} credits exhausted ({detail})")
-                if r.status_code in (401, 403):
+                if r.status_code in (401, 403) or (r.status_code == 400 and "api key" in detail.lower()):
                     self._log_fail(task, model, t0, "key_disabled")
                     raise LLMError(f"{task}: {self.label} rejected the API key (HTTP {r.status_code})")
                 if r.status_code == 404:
@@ -142,6 +142,8 @@ class OpenAICompatClient(BaseLLMClient):
                     self._log_fail(task, model, t0, "rate_limited" if r.status_code == 429 else "overloaded")
                     break
                 self._log_fail(task, model, t0, "error")
+                if 400 <= r.status_code < 500:  # a bad request will not succeed on retry
+                    raise LLMError(f"{task}: {last_err}")
                 break
         raise TransientLLMError(last_err)
 

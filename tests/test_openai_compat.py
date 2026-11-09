@@ -83,3 +83,12 @@ def test_think_blocks_and_prose_are_stripped():
 def test_inline_schema_has_no_refs():
     s = json.dumps(inline_schema(JudgeV2Out))
     assert "$ref" not in s and "$defs" not in s and "evidence_event_id" in s
+
+
+def test_bad_key_fails_fast_without_retry():
+    from app.llm.client import LLMError
+    calls = []
+    c, _ = make(lambda b: calls.append(1) or httpx.Response(400, text='{"error": "API key not valid. Please pass a valid API key."}'))
+    with pytest.raises(LLMError, match="rejected the API key"):
+        c.generate("rank_reason", "v1", VARS, RankReasonOut)
+    assert len(calls) == 1

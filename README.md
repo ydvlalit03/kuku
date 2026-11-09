@@ -70,6 +70,21 @@ key is tried; invalid key (400/401/403) → key disabled; 404 for a model → th
 5xx/timeout → model cools 30 s and the next model is tried. `llm_calls` records `model` and `key_slot`
 (1-based index, never the key). `/health` shows per-key status with masked keys.
 
+## Web UI
+
+Light theme, one job per page (`app/api/views.py` lists them):
+`/` shows + latest top promos · `/shows/{id}/view` episodes and runs · `/r/{id}` run overview (pipeline, model used,
+LLM usage, top 5) · `/r/{id}/promos` all promos + map + filters · `/r/{id}/p/{rank}` one promo for review
+(transcript with hook/cut windows and the judge's evidence lines, every reason, ← → to move) ·
+`/r/{id}/candidates` everything proposed and why it was dropped · `/new` upload / add episodes ·
+`/settings` models & keys · `/about` how it works. Viewing needs no token; changes need the admin token.
+
+**Models & keys** (`/settings`, API under `/settings/llm`): pick Gemini, Hugging Face or a custom
+OpenAI-compatible endpoint (e.g. Kuku's own model), edit the model fallback list, add/remove keys and press
+**Test connection**. Keys are Fernet-encrypted in `llm_providers` (key from `SECRET_KEY`, else `ADMIN_TOKEN` —
+changing it makes saved keys unreadable) and the API only ever returns masks. The active provider applies to new
+runs; each run records the provider/models it used. With nothing saved, the env variables below are used.
+
 ## Swapping the model (OpenAI-compatible)
 
 `app/llm/openai_compat.py` talks to any `POST {base_url}/chat/completions` endpoint. It asks for

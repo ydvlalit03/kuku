@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Models & keys · Promo Finder{% endblock %}
+{% block content %}
+<style>
+.active-card { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+.ptabs { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 3px; margin: 22px 0 14px; flex-wrap: wrap; }
+.ptabs button { appearance: none; border: 0; background: transparent; font: 500 14px var(--sans); color: var(--muted); padding: 8px 14px; border-radius: 8px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.ptabs button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.keys { display: grid; gap: 6px; margin-top: 6px; }
+.keyrow { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--surface-2); border-radius: 8px; font-size: 13px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.chip { appearance: none; border: 1px dashed var(--border-2); background: #fff; border-radius: 99px; padding: 3px 10px; font: 12.5px var(--sans); cursor: pointer; color: var(--muted); }
+.chip:hover { border-style: solid; color: var(--text); }
+.locked { text-align: center; padding: 44px 20px; }
+.result { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+.result.ok { background: var(--ok-soft); color: var(--ok); } .result.bad { background: var(--bad-soft); color: var(--bad); }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+</style>
+
+<div class="page-head">
+  <h1>Models &amp; keys</h1>
+  <div class="sub muted">Choose which LLM every new run uses and manage its API keys. Keys are stored encrypted on the server and only ever shown masked. Runs already in progress keep the model they started with.</div>
+</div>
+
+<div id="locked" class="card locked" hidden>
+  <h3>Admin token needed</h3>
+  <p class="muted small">Model settings and keys are only visible to admins.</p>
+  <button class="btn primary" onclick="document.getElementById('tokdlg').showModal()">Enter admin token</button>
+  <div class="msg err" id="lockmsg" style="margin-top:10px"></div>
+</div>
+
+<div id="app" hidden>
+  <div class="card active-card">
+    <div>
+      <div class="small muted" style="text-transform:uppercase;letter-spacing:.06em;font-weight:600">Active model for new runs</div>
+      <div id="eff" style="font-size:17px;font-weight:600;margin-top:4px">—</div>
+      <div id="eff-sub" class="small muted"></div>
+    </div>
+    <div class="row"><button class="btn" id="use-env" onclick="useEnv(this)" title="Ignore saved settings and use the server's environment variables">Use server env</button></div>
+  </div>
+
+  <div class="ptabs" id="ptabs"></div>
+  <div class="card" id="panel"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PRESETS = {
+  huggingface: [
+    ['deepseek-ai/DeepSeek-V4.1-Flash', 'best value'], ['zai-org/GLM-5.3', 'strong'], ['Qwen/Qwen3.8-27B', 'fastest'],
+    ['moonshotai/Kimi-K3', 'top quality, pricey'], ['openai/gpt-oss-120b', 'cheap'],
+  ],
+  gemini: [['gemini-3.5-flash', ''], ['gemini-3-flash-preview', ''], ['gemini-3.5-flash-lite', ''], ['gemini-3.1-flash-lite', '']],
+  openai: [],
+};
+const HELP = {
+  gemini: 'Google AI Studio keys. Add several free-tier keys and the router rotates across them.',
+  huggingface: 'Hugging Face Inference Providers (OpenAI-compatible). Create a token with “Make calls to Inference Providers” permission; calls are billed to your HF credits.',
+  openai: 'Any OpenAI-compatible chat-completions endpoint: Kuku\'s own model, OpenAI, vLLM, Together, OpenRouter… Give it a name, the base URL (ending in /v1), the model id and the key.',
+};
+let state = null, tab = null;
+
+async function load() {
+  if (!tokEl.value.trim()) { show('locked'); return; }
+  const r = await fetch('/settings/llm', { headers: authHeaders() });
+  if (r.status === 401) { show('locked'); setMsg('lockmsg', 'That admin token was not accepted.'); return; }
+  if (!r.ok) { show('locked'); setMsg('lockmsg', await apiError(r)); return; }
+  state = await r.json();
+  show('app');
+  if (!tab) tab = (Object.values(state.providers).find(p => p.active) || {}).kind || (state.effective && state.effective.kind !== 'fake' ? state.effective.kind : 'gemini');
+  render();
+}
+function show(id) { document.getElementById('locked').hidden = id !== 'locked'; document.getElementById('app').hidden = id !== 'app'; }
+
+function render() {
+  const e = state.effective;
+  document.getElementById('eff').textContent = e ? `${e.label} · ${e.models[0] || 'no model'}` : 'None configured — runs cannot start';
+  document.getElementById('eff-sub').textContent = e
+    ? `${e.source === 'settings' ? 'From the settings below' : e.source === 'env' ? 'From server environment variables' : 'Offline fake model (demo/tests)'} · ${e.keys} key${e.keys === 1 ? '' : 's'} · fallback: ${e.models.slice(1).join(', ') || 'none'}${e.ready ? '' : ' · NOT READY'}`
+    : 'Add a key below and make a provider active.';
+  document.getElementById('use-env').hidden = !(e && e.source === 'settings');
+  const tabs = document.getElementById('ptabs');
+  tabs.innerHTML = Object.values(state.providers).map(p =>
+    `<button class="${p.kind === tab ? 'on' : ''}" onclick="tab='${p.kind}';render()">${esc(p.kind === 'openai' && p.label ? p.label : p.name)}${p.active ? ' <span class="pill ok">active</span>' : ''}</button>`).join('');
+  renderPanel(state.providers[tab]);
+}
+
+function renderPanel(p) {
+  const k = p.kind, multi = k === 'gemini';
+  const presets = (PRESETS[k] || []).map(([m, note]) => `<button class="chip" onclick="addModel('${m}')">+ ${esc(m)}${note ? ' · ' + note : ''}</button>`).join('');
+  const keys = p.keys.length ? p.keys.map(x => `<div class="keyrow"><span class="mono">${esc(x.mask)}</span>${x.readable ? '' : '<span class="pill bad">cannot decrypt — re-enter</span>'}<span class="spacer"></span><span class="faint small">${x.added_at ? new Date(x.added_at).toLocaleDateString() : ''}</span><button class="btn sm ghost danger" onclick="removeKey('${x.id}')">Remove</button></div>`).join('')
+    : `<div class="hint">No saved key${state.env && state.env.kind === k ? ` — the server env currently provides ${state.env.keys}` : ''}.</div>`;
+  document.getElementById('panel').innerHTML = `
+    <div class="row"><h3 style="margin:0">${esc(p.name)}</h3>${p.active ? '<span class="pill ok">active</span>' : ''}</div>
+    <p class="hint" style="margin:6px 0 0">${HELP[k]}</p>
+    <div class="two">
+      ${k === 'openai' ? `<div class="field"><label>Display name</label><input type="text" id="label" value="${esc(p.label)}" placeholder="e.g. Kuku model"></div>` : ''}
+      ${k !== 'gemini' ? `<div class="field"><label>Base URL</label><input type="url" id="base_url" value="${esc(p.base_url)}" placeholder="https://your-endpoint/v1"></div>` : ''}
+      ${k !== 'gemini' ? `<div class="field"><label>JSON output</label><select id="json_mode">
+          <option value="schema" ${p.json_mode === 'schema' ? 'selected' : ''}>JSON schema (best; auto-falls back)</option>
+          <option value="object" ${p.json_mode === 'object' ? 'selected' : ''}>JSON object</option>
+          <option value="prompt" ${p.json_mode === 'prompt' ? 'selected' : ''}>Schema in the prompt only</option></select></div>` : ''}
+    </div>
+    <div class="field"><label>Models · first is used, the rest are fallbacks</label>
+      <textarea id="models" spellcheck="false" placeholder="one model id per line">${esc(p.models.join('\n'))}</textarea>
+      ${presets ? `<div class="chips">${presets}</div>` : ''}</div>
+    <div class="field"><label>API key${multi ? 's' : ''}</label>
+      <div class="keys">${keys}</div>
+      ${multi ? '<textarea id="newkeys" placeholder="paste new keys, one per line" style="min-height:60px"></textarea>'
+              : `<input type="password" id="newkeys" placeholder="${p.keys.length ? 'paste a new key to replace the saved one' : 'paste the API key'}" autocomplete="off">`}
+      <div class="hint">Stored encrypted; never shown again in full.</div></div>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" onclick="save(false, this)">Save</button>
+      <button class="btn primary" onclick="save(true, this)">${p.active ? 'Save' : 'Save &amp; use for new runs'}</button>
+      <button class="btn" onclick="test(this)">Test connection</button>
+      <span class="msg" id="pmsg"></span>
+    </div>
+    <div id="testres"></div>`;
+}
+
+function addModel(m) {
+  const t = document.getElementById('models');
+  const list = t.value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!list.includes(m)) list.push(m);
+  t.value = list.join('\n');
+}
+function formBody(activate) {
+  const v = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
+  const body = { models: v('models'), add_keys: (v('newkeys') || '').split('\n').map(s => s.trim()).filter(Boolean) };
+  ['label', 'base_url', 'json_mode'].forEach(f => { if (v(f) !== undefined) body[f] = v(f).trim(); });
+  if (activate) body.activate = true;
+  return body;
+}
+async function put(body) {
+  const r = await fetch(`/settings/llm/${tab}`, { method: 'PUT', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(await apiError(r));
+  state = await r.json();
+}
+async function save(activate, btn) {
+  btn.disabled = true;
+  try {
+    await put(formBody(false));
+    if (activate) {
+      const r = await fetch(`/settings/llm/${tab}/activate`, { method: 'POST', headers: authHeaders() });
+      if (!r.ok) throw new Error(await apiError(r));
+      state = await r.json();
+    }
+    render(); setMsg('pmsg', activate ? 'Saved — new runs use this model' : 'Saved', true);
+  } catch (e) { setMsg('pmsg', e.message); }
+  btn.disabled = false;
+}
+async function removeKey(id) {
+  try { await put({ remove_key_ids: [id] }); render(); setMsg('pmsg', 'Key removed', true); } catch (e) { setMsg('pmsg', e.message); }
+}
+async function test(btn) {
+  btn.disabled = true;
+  const box = document.getElementById('testres');
+  box.innerHTML = '<div class="result">Calling the model…</div>';
+  try {
+    const pending = formBody(false);
+    if (pending.add_keys.length || pending.models) { await put(pending); render(); }
+    document.getElementById('testres').innerHTML = '<div class="result">Calling the model… (can take 10–20 s)</div>';
+    const r = await fetch(`/settings/llm/${tab}/test`, { method: 'POST', headers: authHeaders() });
+    const x = r.ok ? await r.json() : { ok: false, error: await apiError(r) };
+    document.getElementById('testres').innerHTML = x.ok
+      ? `<div class="result ok">✓ Connected · ${esc(x.models[0])} · ${x.latency_ms} ms · replied “${esc(x.reply)}”${x.source === 'env' ? ' (using env settings)' : ''}</div>`
+      : `<div class="result bad">✗ ${esc(x.error)}</div>`;
+  } catch (e) { document.getElementById('testres').innerHTML = `<div class="result bad">✗ ${esc(e.message)}</div>`; }
+  btn.disabled = false;
+}
+async function useEnv(btn) {
+  btn.disabled = true;
+  const r = await fetch('/settings/llm/use-env', { method: 'POST', headers: authHeaders() });
+  if (r.ok) { state = await r.json(); render(); }
+  btn.disabled = false;
+}
+document.addEventListener('token-changed', () => { document.getElementById('tokdlg').close(); load(); });
+load();
+</script>
+{% endblock %}

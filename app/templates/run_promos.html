@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import run_head, run_scripts, promo_card %}
+{% block title %}Promos · Run {{ run.id }}{% endblock %}
+{% block content %}
+<style>
+.map .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px 16px; }
+.map .r { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.map .r span.n { width: 22px; text-align: right; font-variant-numeric: tabular-nums; }
+.map .bar { position: relative; flex: 1; height: 10px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+.map .bar a { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: .8; border-radius: 2px; }
+.map .bar a.top { background: var(--cliff); opacity: 1; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filters select { width: auto; }
+</style>
+{{ run_head(show, run, llm_label, tab, n_promos, cand, active) }}
+
+{% if promos %}
+<div class="card map">
+  <div class="section-h" style="margin-bottom:10px"><h3 style="margin:0">Where the promos sit</h3><span class="hint">each bar is one full episode; click a mark to open that promo</span></div>
+  <div class="grid">
+    {% for e in ep_map %}
+    <div class="r"><span class="n">{{ e.number }}</span><div class="bar" title="Episode {{ e.number }} · {{ e.duration|round(0)|int }}s">
+      {% for s in e.spans %}<a href="/r/{{ run.id }}/p/{{ s.rank }}" class="{{ 'top' if s.rank <= 10 else '' }}" style="left:{{ s.left }}%;width:{{ s.width }}%" title="Rank {{ s.rank }}"></a>{% endfor %}
+    </div></div>
+    {% endfor %}
+  </div>
+  <div class="legend"><span><i style="background:var(--cliff)"></i>top 10</span><span><i style="background:var(--accent)"></i>rank 11+</span></div>
+</div>
+
+<div class="section">
+  <div class="section-h">
+    <h2>{{ promos|length }} ranked promos</h2>
+    <span class="spacer"></span>
+    <div class="filters">
+      <select id="f-spoiler" onchange="filt()"><option value="">Any spoiler level</option><option value="low">Spoiler: low</option><option value="medium">Spoiler: medium</option><option value="high">Spoiler: high</option></select>
+      <select id="f-flag" onchange="filt()"><option value="">All promos</option><option value="clean">No failure tags</option><option value="flagged">Has failure tags</option></select>
+    </div>
+  </div>
+  <div id="list">
+  {% for p in promos %}<div class="pw" data-spoiler="{{ p.detail.spoiler or '' }}" data-flag="{{ 'flagged' if p.failure_tags else 'clean' }}">{{ promo_card(p, run.id) }}</div>{% endfor %}
+  </div>
+  <div class="empty" id="none" hidden>No promos match these filters.</div>
+</div>
+{% else %}
+<div class="empty">No ranked promos in this run{% if active %} yet{% endif %}.</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{{ run_scripts(run, pipe_state, active) }}
+<script>
+function filt() {
+  const sp = document.getElementById('f-spoiler').value, fl = document.getElementById('f-flag').value;
+  let shown = 0;
+  document.querySelectorAll('.pw').forEach(el => {
+    const ok = (!sp || el.dataset.spoiler === sp) && (!fl || el.dataset.flag === fl);
+    el.hidden = !ok; shown += ok;
+  });
+  document.getElementById('none').hidden = shown > 0;
+}
+</script>
+{% endblock %}

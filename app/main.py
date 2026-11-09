@@ -8,14 +8,13 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
-from app.api import promos, runs, shows, views
-from app.config import get_settings, llm_ready, openai_settings
+from app.api import promos, runs, settings_api, shows, views
+from app.config import get_settings
 from app.db.models import Run, Show
 from app.db.session import SessionLocal, get_db
 from app.ingest import ingest_show, load_dir
 from app.jobs import JobQueue
-from app.llm.client import FakeClient, GeminiClient
-from app.llm.openai_compat import OpenAICompatClient
+from app.llm.registry import build_client, effective_config
 from app.pipeline.orchestrator import run_pipeline
 from app.seed import import_run
 
@@ -26,28 +25,32 @@ SAMPLE_NAME = "I Married a Broken Soldier. He was a Duke"
 SEED_RUN = Path(__file__).resolve().parents[1] / "data" / "seed" / "seed_run.json"
 
 
+def current_llm():
+    with SessionLocal() as db:
+        return effective_config(db)
+
+
 def llm_available() -> bool:
-    return llm_ready(get_settings())
+    cfg = current_llm()
+    return bool(cfg and cfg.ready())
 
 
 _client = None
+_client_fp: str | None = None
 
 
 def make_client():
-    """One shared client per process, so key cooldowns and rate buckets carry across runs."""
-    global _client
-    s = get_settings()
-    if s.llm_provider == "fake":
-        return FakeClient(SessionLocal)
-    if not llm_ready(s):
+    """Client for the provider active right now (Settings page, else env). The client is shared across runs
+    so key cooldowns and rate buckets carry over, and rebuilt only when the provider settings change."""
+    global _client, _client_fp
+    cfg = current_llm()
+    if cfg is None or not cfg.ready():
         return None
-    if _client is None and s.llm_provider in ("huggingface", "openai"):
-        _client = OpenAICompatClient(SessionLocal, **openai_settings(s), rpm=s.openai_rpm,
-                                     timeout_s=s.openai_timeout_s, json_mode=s.openai_json_mode,
-                                     label=s.llm_provider)
-    if _client is None:
-        _client = GeminiClient(SessionLocal, api_keys=s.api_keys, models=s.model_list, rpm=s.gemini_rpm,
-                               timeout_s=s.gemini_timeout_s)
+    if cfg.kind == "fake":
+        return build_client(cfg, SessionLocal)
+    fp = cfg.fingerprint()
+    if _client is None or fp != _client_fp:
+        _client, _client_fp = build_client(cfg, SessionLocal), fp
     return _client
 
 
@@ -76,6 +79,7 @@ def startup_housekeeping() -> list[int]:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.llm_available = llm_available
+    app.state.current_llm = current_llm
     app.state.jobs = JobQueue(lambda run_id: run_pipeline(run_id, SessionLocal, make_client))
     pending: list[int] = []
     try:
@@ -93,6 +97,7 @@ app = FastAPI(title="Promo Finder", version="0.1.0", lifespan=lifespan)
 app.include_router(shows.router)
 app.include_router(runs.router)
 app.include_router(promos.router)
+app.include_router(settings_api.router)
 app.include_router(views.router)
 
 
@@ -103,12 +108,9 @@ def health(db: Session = Depends(get_db)):
         db_status = "ok"
     except Exception as e:  # noqa: BLE001
         db_status = f"error: {type(e).__name__}"
-    s = get_settings()
+    cfg = current_llm() if db_status == "ok" else None
     body = {"status": "ok" if db_status == "ok" else "degraded", "database": db_status,
-            "llm": s.llm_provider if llm_available() else "not configured",
-            "gemini_keys": len(s.api_keys), "gemini_models": s.model_list}
-    if (o := openai_settings(s)) is not None:
-        body["openai_compat"] = {"base_url": o["base_url"], "models": o["models"]}
-    if _client is not None:
-        body["router"] = _client.status()  # key labels and masked keys only
+            "llm": cfg.public() if cfg else None}
+    if _client is not None and hasattr(_client, "status"):
+        body["client"] = _client.status()  # key labels and masked keys only
     return JSONResponse(body, status_code=200 if db_status == "ok" else 503)

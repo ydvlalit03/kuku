@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import run_head, run_scripts %}
+{% block title %}Candidates · Run {{ run.id }}{% endblock %}
+{% block content %}
+{{ run_head(show, run, llm_label, tab, n_promos, cand, active) }}
+
+<div class="section-h">
+  <h2>Every clip the LLM proposed</h2>
+  <span class="hint">and why the ones that did not make it were dropped</span>
+  <span class="spacer"></span>
+  <select id="f-status" onchange="filt()" style="width:auto">
+    <option value="">All ({{ rows|length }})</option>
+    <option value="promoted">Ranked promos</option>
+    <option value="valid">Valid, not ranked</option>
+    <option value="rejected">Rejected</option>
+  </select>
+  <select id="f-ep" onchange="filt()" style="width:auto">
+    <option value="">All episodes</option>
+    {% for e in episodes %}<option value="{{ e }}">Episode {{ e }}</option>{% endfor %}
+  </select>
+</div>
+
+{% if rows %}
+<div class="tablebox"><table class="tbl">
+  <thead><tr><th>Ep</th><th>Span</th><th>Len</th><th>Highlight</th><th>Moment</th><th>H / C / S</th><th>Final</th><th>Outcome</th></tr></thead>
+  <tbody>
+  {% for c in rows %}
+    {% set kind = 'promoted' if c.rank else c.status %}
+    <tr data-kind="{{ kind }}" data-ep="{{ c.episode }}" {% if c.rank %}class="click" onclick="location.href='/r/{{ run.id }}/p/{{ c.rank }}'"{% endif %}>
+      <td class="num">{{ c.episode }}</td>
+      <td class="mono">{{ c.span }}</td>
+      <td class="num">{{ c.duration ~ 's' if c.duration else '—' }}</td>
+      <td class="small">{{ c.rule }}{% if c.points is not none %} <span class="faint">· {{ c.points|round(1) }}</span>{% endif %}</td>
+      <td class="small">{{ c.moment }}</td>
+      <td class="num small">{{ c.scores|map('string')|join(' / ') if c.scores else '—' }}</td>
+      <td class="num"><b>{{ "%.2f"|format(c.final) if c.final is not none else '—' }}</b></td>
+      <td class="small">
+        {% if c.rank %}<span class="pill ok">#{{ c.rank }}</span>
+        {% elif c.status == 'rejected' %}<span class="pill bad">rejected</span> <span class="muted">{{ c.reason }}</span>
+        {% elif c.final is none %}<span class="pill warn">not judged</span>
+        {% else %}<span class="pill">not ranked</span>{% endif %}
+        {% for t in c.tags %}<span class="pill bad" style="margin-top:3px">{{ t.replace('_', ' ') }}</span>{% endfor %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="hint" style="margin-top:10px">Not ranked = valid and judged, but it lost to a better clip that overlaps it, its episode already had 3 promos, or it fell outside the top {{ run.config_json.top_n }}. Rejected = failed a hard rule (20–60 s, clean cut) or was a near-duplicate.</p>
+{% else %}
+<div class="empty">No candidates yet.</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{{ run_scripts(run, pipe_state, active) }}
+<script>
+function filt() {
+  const st = document.getElementById('f-status').value, ep = document.getElementById('f-ep').value;
+  document.querySelectorAll('tbody tr').forEach(tr => {
+    tr.hidden = !((!st || tr.dataset.kind === st) && (!ep || tr.dataset.ep === ep));
+  });
+}
+</script>
+{% endblock %}

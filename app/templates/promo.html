@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "_macros.html" import run_head, run_scripts, meters %}
+{% block title %}Promo #{{ p.rank }} · Run {{ run.id }}{% endblock %}
+{% block content %}
+<style>
+.layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.sticky { position: sticky; top: 76px; }
+.lines { display: grid; gap: 2px; margin-top: 8px; }
+.ln { display: grid; grid-template-columns: 58px 1fr; gap: 10px; font-size: 14px; padding: 4px 8px; border-left: 3px solid transparent; border-radius: 4px; }
+.ln .t { font-family: var(--mono); font-size: 11.5px; color: var(--faint); padding-top: 2px; }
+.ln.hook { border-left-color: var(--hook); background: var(--hook-soft); }
+.ln.cliff { border-left-color: var(--cliff); background: var(--cliff-soft); }
+.ln.ev { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ln.camera { color: var(--faint); font-size: 12.5px; }
+.ln .sp { font-weight: 650; } .ln .em { color: var(--muted); font-style: italic; font-weight: 400; }
+.ln .cue { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
+.hide-camera .ln.camera { display: none; }
+.seg-h { font-size: 12.5px; color: var(--muted); margin: 12px 0 2px; font-weight: 600; }
+.why-list { display: grid; gap: 12px; }
+.why-list .item b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 2px; }
+.pager { display: flex; gap: 8px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .sticky { position: static; } }
+</style>
+{{ run_head(show, run, llm_label, tab, total, cand, active) }}
+
+<div class="row" style="margin-bottom:14px">
+  <a class="btn sm" href="/r/{{ run.id }}/promos#p{{ p.rank }}">← All promos</a>
+  <span class="spacer"></span>
+  <div class="pager">
+    {% if prev %}<a class="btn sm" href="/r/{{ run.id }}/p/{{ prev }}">‹ #{{ prev }}</a>{% endif %}
+    <span class="small muted" style="align-self:center">{{ p.rank }} of {{ total }}</span>
+    {% if next %}<a class="btn sm" href="/r/{{ run.id }}/p/{{ next }}">#{{ next }} ›</a>{% endif %}
+  </div>
+</div>
+
+<div class="layout">
+  <div>
+    <div class="card">
+      <div class="p-head" style="margin-bottom:12px">
+        <span class="rank" style="font-size:30px;{{ 'color:var(--accent)' if p.rank <= 3 }}">#{{ p.rank }}</span>
+        {% for s in p.segments %}<span class="ep">Episode {{ s.episode }}</span><span class="mono muted">{{ s.start }} → {{ s.end }}</span>{% endfor %}
+        <span class="pill">{{ p.duration_s }}s</span>
+        <span class="final">{{ "%.2f"|format(p.scores.final) }} <small>/ 10</small></span>
+      </div>
+      <div class="beats">
+        <div class="beat hook"><b>Hook · first 3s</b>{{ p.hook or '—' }}</div>
+        <div class="beat cliff"><b>Cliffhanger · the cut</b>{{ p.cliffhanger or '—' }}</div>
+      </div>
+      <div class="why">{{ p.why }}</div>
+      {% if p.rank_reason %}<div class="reason">{{ p.rank_reason }}</div>{% endif %}
+      {{ meters(p, with_reasons=True) }}
+      <div class="foot">
+        {% if p.highlight %}<span class="pill accent">{{ p.highlight.rule.replace('_', ' ') }} · {{ p.highlight.points|round(1) }} pts</span>{% endif %}
+        {% if p.detail.trope %}<span class="pill">{{ p.detail.trope }}</span>{% endif %}
+        {% if p.detail.spoiler %}<span class="pill {{ 'bad' if p.detail.spoiler == 'high' else 'warn' if p.detail.spoiler == 'medium' else 'ok' }}">spoiler {{ p.detail.spoiler }}</span>{% endif %}
+        {% for t in p.failure_tags %}<span class="pill bad">{{ t.replace('_', ' ') }}</span>{% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Why this clip</h3>
+      <div class="why-list small">
+        {% if p.highlight %}<div class="item"><b>Highlight it is built around</b>{{ p.highlight.reason }} <span class="mono faint">{{ p.highlight.start_event_id }} → {{ p.highlight.end_event_id }}</span></div>{% endif %}
+        {% if p.boundary %}
+        <div class="item"><b>Why it opens here</b>{{ p.boundary.opening_reason }}</div>
+        <div class="item"><b>Why it cuts here</b>{{ p.boundary.ending_reason }}{% if p.boundary.ending_adjusted %} <span class="pill warn">cut moved to fit 20–60 s</span>{% endif %}</div>
+        {% endif %}
+        {% if p.weakness %}<div class="item"><b>Main weakness</b>{{ p.weakness }}</div>{% endif %}
+        {% if p.signals %}<div class="item"><b>Script signals ({{ '%+.2f'|format(p.signals.bonus) }} to the score)</b>{{ p.signals.reasons|map('replace', '_', ' ')|join(', ') if p.signals.reasons else 'none' }}</div>{% endif %}
+        {% if p.detail.checks %}<div class="item"><b>Evidence checks</b>hook evidence in the first 3 s: {{ '✓' if p.detail.checks.hook_in_open else '✗ (score capped)' }} · cliffhanger evidence at the cut: {{ '✓' if p.detail.checks.cliff_at_cut else '✗ (score capped)' }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="card sticky">
+    <div class="row"><h3 style="margin:0">Transcript</h3><span class="spacer"></span>
+      <label class="small muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" onchange="document.body.classList.toggle('hide-camera', !this.checked)"> camera lines</label></div>
+    <div class="small muted" style="margin-top:4px"><span class="pill hook">hook window</span> <span class="pill cliff">cut window</span> <span class="pill" style="outline:2px solid var(--accent)">judge's evidence</span></div>
+    {% set ev = [p.detail.get('hook', {}).get('evidence'), p.detail.get('cliffhanger', {}).get('evidence'), p.detail.get('standalone', {}).get('evidence')] %}
+    {% for seg in p.transcript %}
+      {% if p.transcript|length > 1 %}<div class="seg-h">Episode {{ seg.episode }} · {{ seg.start }}–{{ seg.end }}</div>{% endif %}
+      <div class="lines">
+      {% for l in seg.lines %}
+        <div class="ln {{ l.kind }} {{ l.zone }} {{ 'ev' if l.id in ev }}"><span class="t" title="{{ l.id }} · {{ l.t }} in the episode">+{{ "%.1f"|format(l.rel) }}s</span><span>
+        {% if l.kind == 'dialogue' %}<span class="sp">{{ l.speaker }}</span>{% if l.emotion %} <span class="em">({{ l.emotion }})</span>{% endif %}: “{{ l.text }}”
+        {% else %}<span class="cue">{{ 'sound' if l.kind == 'sfx' else l.kind }}</span>{{ l.text }}{% endif %}
+        </span></div>
+      {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ run_scripts(run, pipe_state, active) }}
+<script>
+document.body.classList.add('hide-camera');
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, textarea, select')) return;
+  {% if prev %}if (e.key === 'ArrowLeft') location.href = '/r/{{ run.id }}/p/{{ prev }}';{% endif %}
+  {% if next %}if (e.key === 'ArrowRight') location.href = '/r/{{ run.id }}/p/{{ next }}';{% endif %}
+});
+</script>
+{% endblock %}

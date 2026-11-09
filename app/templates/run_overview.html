@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import run_head, tracker, run_scripts, promo_card %}
+{% block title %}Run {{ run.id }} · {{ show.name }}{% endblock %}
+{% block content %}
+{{ run_head(show, run, llm_label, tab, n_promos, cand, active) }}
+
+{{ tracker(stages, active, run) }}
+
+{% if notes or run.error %}
+<div class="notes"><ul>
+  {% if run.error %}<li><b>Error:</b> {{ run.error }}</li>{% endif %}
+  {% for n in notes %}<li>{{ n }}</li>{% endfor %}
+</ul></div>
+{% endif %}
+
+<div class="stats section">
+  <div class="stat"><div class="v">{{ n_eps }}</div><div class="l">episodes in this run</div></div>
+  <div class="stat"><div class="v">{{ cand.valid }}<small> / {{ cand.total }}</small></div><div class="l">valid candidates</div></div>
+  <div class="stat"><div class="v">{{ n_promos }}</div><div class="l">ranked promos</div></div>
+  <div class="stat"><div class="v">{{ calls.real }}<small> + {{ calls.cache }} cached</small></div><div class="l">LLM calls{% if calls.failed %} · <span style="color:var(--bad)">{{ calls.failed }} failed attempts</span>{% endif %}</div></div>
+  <div class="stat"><div class="v">{{ "{:,}".format(tokens.in) }}</div><div class="l">tokens in · {{ "{:,}".format(tokens.out) }} out</div></div>
+</div>
+
+{% if top %}
+<div class="section">
+  <div class="section-h"><h2>Top {{ top|length }} promos</h2><span class="spacer"></span><a class="btn" href="/r/{{ run.id }}/promos">All {{ n_promos }} promos →</a></div>
+  {% for p in top %}{{ promo_card(p, run.id) }}{% endfor %}
+</div>
+{% elif not active %}
+<div class="empty section">This run produced no promos{% if run.status != 'done' %} yet — resume it to finish{% endif %}.</div>
+{% else %}
+<div class="empty section">Promos show up here as soon as ranking finishes — this page updates on its own.</div>
+{% endif %}
+
+<div class="grid2 section">
+  <div class="card">
+    <h3>Run settings</h3>
+    <dl class="kv">
+      <dt>Model</dt><dd>{{ llm_label }}{% if models_used %}<div class="small muted">answered by: {% for m, n in models_used.items() %}{{ m }} ({{ n }}){{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}</dd>
+      <dt>Prompts</dt><dd class="mono">{% for t, v in run.prompt_versions.items() %}{{ t }} {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</dd>
+      <dt>Weights</dt><dd>hook {{ run.config_json.weights.hook }} · cliffhanger {{ run.config_json.weights.cliffhanger }} · standalone {{ run.config_json.weights.standalone }}</dd>
+      <dt>Signal bonus</dt><dd>up to {{ run.config_json.get('signal_bonus_max', '—') }} of 10</dd>
+      <dt>Ranking</dt><dd>top {{ run.config_json.top_n }}, at most {{ run.config_json.max_per_episode }} per episode, no overlaps</dd>
+      <dt>Show bible</dt><dd>{{ 'on' if run.config_json.get('use_bible', True) else 'off' }}</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>LLM usage</h3>
+    {% if usage %}
+    <table class="tbl" style="font-size:13px">
+      <thead><tr><th>Task</th><th>Status</th><th>Calls</th><th>Tokens in/out</th><th>Avg ms</th></tr></thead>
+      <tbody>{% for u in usage %}<tr><td>{{ u.task }}</td><td><span class="pill {{ 'ok' if u.status == 'ok' else '' if u.status == 'cache_hit' else 'bad' }}">{{ u.status.replace('_', ' ') }}</span></td><td class="num">{{ u.n }}</td><td class="num">{{ "{:,}".format(u.tin) }} / {{ "{:,}".format(u.tout) }}</td><td class="num">{{ u.ms }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted small">No LLM calls recorded for this run.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}{{ run_scripts(run, pipe_state, active) }}{% endblock %}

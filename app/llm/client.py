@@ -116,6 +116,8 @@ class BaseLLMClient:
                     raise LLMError(f"{task}: gave up after {i + 1} tries: {e}") from e
                 self.sleep(self.backoff[i])
                 continue
+            except LLMError:  # already classified by the client (bad key, bad request)
+                raise
             except Exception as e:  # non-retryable
                 self._log(run_id, task, prompt_version, int((time.monotonic() - t0) * 1000), None, None, "error")
                 raise LLMError(f"{task}: {e}") from e

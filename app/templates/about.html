@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}How it works · Promo Finder{% endblock %}
+{% block content %}
+<style>
+.flow { display: grid; gap: 10px; counter-reset: st; }
+.st { display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.st::before { counter-increment: st; content: counter(st); width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-weight: 700; font-size: 13px; color: var(--muted); }
+.st.llm::before { background: var(--accent-soft); color: var(--accent-ink); }
+.st h3 { margin: 0 0 2px; }
+.st p { margin: 0; color: var(--muted); font-size: 14px; }
+.rules li { margin: 4px 0; }
+.lede { font-size: 16px; color: var(--muted); max-width: 760px; }
+</style>
+<div class="page-head">
+  <h1>How Promo Finder works</h1>
+  <p class="lede">An editor used to watch every episode to pick promo moments. This tool reads the screenplays instead. The LLM decides what is dramatic; plain code owns every timestamp and every hard rule, so a clip can never be cut mid-line or come out the wrong length.</p>
+</div>
+
+<div class="flow">
+  <div class="st"><div><h3>Parse the screenplays</h3><p>Every scene, line of dialogue, action and sound cue becomes an event with an ID like <span class="mono">E05-041</span> and its exact start/end time.</p></div><span class="pill">code</span></div>
+  <div class="st llm"><div><h3>Show bible</h3><p>One call reads all loglines: who is who, each episode's twist, and who the show is for — which picks the highlight rulebook (female-lead, male-lead or general).</p></div><span class="pill accent">LLM · 1 call</span></div>
+  <div class="st llm"><div><h3>Highlights</h3><p>Per episode, the LLM marks the short beats a promo should be built around — a slap, an identity reveal, a rescue — scored against the rulebook.</p></div><span class="pill accent">LLM · 1 call / episode</span></div>
+  <div class="st llm"><div><h3>Open &amp; cut</h3><p>Code lists every line where a 20–60 s clip around the highlight could start or end. The LLM picks the best opening (a hook in the first 2–3 s) and the best cut (an unresolved moment). Choosing these separately is what human promo editors do, and what research on short-drama ad editing found works best.</p></div><span class="pill accent">LLM · 1 call / episode</span></div>
+  <div class="st"><div><h3>Validate</h3><p>Converts IDs to times, snaps to line boundaries, enforces 20–60 s and drops near-duplicates.</p></div><span class="pill">code</span></div>
+  <div class="st llm"><div><h3>Judge</h3><p>A separate prompt scores hook, cliffhanger and standalone (0–10), each with the line it rests on, a reason and a confidence. Code checks the hook evidence really is in the first 3 s and the cliffhanger evidence at the cut; if not, that score is capped at 5.</p></div><span class="pill accent">LLM · 1 call / episode</span></div>
+  <div class="st"><div><h3>Rank</h3><p>0.4 × hook + 0.4 × cliffhanger + 0.2 × standalone, plus a small script-signal bonus (at most {{ s.signal_bonus_max }}: a slap in the opening, an open last line, a sound cue at the cut). No overlaps, at most {{ s.max_per_episode }} per episode, top {{ s.top_n }}; the LLM writes a “post this first because…” line for the top {{ s.rank_reason_top }}.</p></div><span class="pill">code + 1 call</span></div>
+</div>
+
+<div class="grid2 section">
+  <div class="card">
+    <h3>Rules code enforces</h3>
+    <ul class="rules small">
+      <li>The model never writes a timestamp — only event IDs.</li>
+      <li>Every clip is {{ s.min_clip_s|int }}–{{ s.max_clip_s|int }} s and starts and ends on a line or action.</li>
+      <li>Near-duplicates (over 50% overlap) are dropped.</li>
+      <li>Every LLM reply is checked against a schema; a bad reply is retried once, then that episode is skipped and noted.</li>
+      <li>If every API key runs out of quota the run stops and can be resumed; finished calls are cached and cost nothing on resume.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>How to review a run</h3>
+    <ul class="rules small">
+      <li><b>Overview</b> — pipeline progress, which model ran, LLM usage and the top 5.</li>
+      <li><b>Promos</b> — all ranked promos and where they sit in the show; filter by spoiler level or failure tags.</li>
+      <li><b>A promo</b> — the transcript with the hook window, the cut window and the judge's evidence lines highlighted, plus every reason. Use ← → to move between promos.</li>
+      <li><b>Candidates</b> — everything proposed, including what was dropped and why.</li>
+      <li><b>Models &amp; keys</b> — switch between Gemini, Hugging Face or any OpenAI-compatible model (such as Kuku's own) without touching code.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
