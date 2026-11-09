@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Episode, ShowBible
 from app.llm.client import LLMClient
-from app.llm.schemas import ShowBibleOut
+from app.llm.schemas import ShowBibleOut, ShowBibleV2Out
 
 
 def get_or_build_bible(db: Session, client: LLMClient, show_id: int, version: str,
@@ -16,7 +16,8 @@ def get_or_build_bible(db: Session, client: LLMClient, show_id: int, version: st
         return row.json
     eps = db.scalars(select(Episode).where(Episode.show_id == show_id).order_by(Episode.number)).all()
     variables = {"episodes": [{"number": e.number, "logline": e.logline, "continuity": e.continuity} for e in eps]}
-    out = client.generate("show_bible", version, variables, ShowBibleOut, run_id=run_id)
+    out = client.generate("show_bible", version, variables, ShowBibleOut if version == "v1" else ShowBibleV2Out,
+                          run_id=run_id)
     data = out.model_dump()
     db.add(ShowBible(show_id=show_id, prompt_version=version, json=data))
     db.commit()

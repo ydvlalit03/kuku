@@ -1,0 +1,8 @@
+- reveal: a secret, identity or betrayal comes out on screen (3 points)
+- confrontation: two characters face off; accusation, threat or ultimatum (3 points)
+- violence: a slap, shove, grab, attack, weapon drawn (3 points)
+- humiliation: a character is mocked, shamed or looked down on in front of others (2 points)
+- danger: someone is trapped, poisoned, kidnapped, collapses or is about to be hurt (3 points)
+- turning_point: a death, a broken engagement, a choice that changes the story (2 points)
+- emotional_peak: tears, rage or terror at full strength (1 point)
+- open_question: a line or cue that leaves the viewer asking "what happens next?" (2 points)

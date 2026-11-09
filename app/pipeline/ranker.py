@@ -20,16 +20,19 @@ class Scored:
     hook: str = ""
     cliffhanger: str = ""
     why: str = ""
+    bonus: float = 0.0  # deterministic script signals (signals.py), small by design
     final: float = 0.0
 
 
-def final_score(hook: float, cliff: float, stand: float, weights: dict) -> float:
-    return round(weights["hook"] * hook + weights["cliffhanger"] * cliff + weights["standalone"] * stand, 2)
+def final_score(hook: float, cliff: float, stand: float, weights: dict, bonus: float = 0.0) -> float:
+    """Weighted judge scores plus the small signal bonus, clamped to 0–10."""
+    raw = weights["hook"] * hook + weights["cliffhanger"] * cliff + weights["standalone"] * stand + bonus
+    return round(max(0.0, min(10.0, raw)), 2)
 
 
 def rank(items: list[Scored], weights: dict, top_n: int, max_per_episode: int) -> list[Scored]:
     for it in items:
-        it.final = final_score(it.hook_s, it.cliff_s, it.stand_s, weights)
+        it.final = final_score(it.hook_s, it.cliff_s, it.stand_s, weights, it.bonus)
     ordered = sorted(items, key=lambda x: (-x.final, x.episode, x.segments[0]["start_s"]))
     picked: list[Scored] = []
     per_ep: dict[int, int] = {}

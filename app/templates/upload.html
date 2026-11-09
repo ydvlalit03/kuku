@@ -41,13 +41,14 @@
 
 <section class="newrun">
   <h1>Find promos in a show</h1>
-  <p class="muted" style="margin:0">Upload the episode screenplays. The full pipeline runs on its own: parse → show bible → propose → rules → validate → judge → rank. You get the top {{ top_n }} promo clips of 20–60 seconds.</p>
+  <p class="muted" style="margin:0">Upload the episode screenplays. The full pipeline runs on its own: parse → show bible → highlights → open &amp; cut → validate → judge → rank. You get the top {{ top_n }} promo clips of 20–60 seconds.</p>
 
   <div class="seg" role="tablist">
     <button type="button" id="m-new" class="on" onclick="setMode('new')">New show</button>
     <button type="button" id="m-add" onclick="setMode('add')" {% if not shows %}disabled title="Upload a show first"{% endif %}>Add episodes to a show</button>
   </div>
 
+  {% if not llm_available %}<div class="msg err" style="margin-top:14px">No LLM is configured on this server (set GEMINI_API_KEYS), so runs cannot start.</div>{% endif %}
   <form class="card" id="f" onsubmit="go(event)">
     <label class="drop" id="drop">
       <input type="file" id="files" accept=".zip,.txt" multiple>
@@ -68,7 +69,6 @@
 
     <div class="field"><span>Options</span>
       <div class="opts">
-        <label><input type="checkbox" id="o-llm" {% if llm_available %}checked{% else %}disabled{% endif %}> Use Gemini{% if not llm_available %} <span class="muted">(no key set — rule-only)</span>{% endif %}</label>
         <label><input type="checkbox" id="o-bible" checked> Build a show bible</label>
       </div>
       <input type="text" id="o-eps" placeholder="Episodes to run, e.g. 1-5,9 (blank = all)">
@@ -259,7 +259,7 @@ async function go(e) {
   }
 
   step('s-run', 'doing', 'Queuing the run…');
-  const body = { use_llm: document.getElementById('o-llm').checked, use_bible: document.getElementById('o-bible').checked };
+  const body = { use_bible: document.getElementById('o-bible').checked };
   if (eps.length) body.episodes = eps;
   const r = await fetch(`/shows/${show.show_id}/runs`, { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) return fail('s-run', 'Run did not start: ' + await apiError(r));

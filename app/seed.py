@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 from app.db.models import Candidate, Judgment, Promo, Run, ShowBible
 
 SEED_VERSION = 1
-JUDGMENT_FIELDS = ("hook_s", "cliff_s", "stand_s", "hook", "cliffhanger", "why", "weakness", "failure_tags", "judged_by")
+JUDGMENT_FIELDS = ("hook_s", "cliff_s", "stand_s", "hook", "cliffhanger", "why", "weakness", "failure_tags", "judged_by",
+                   "detail_json")
 
 
 def export_run(db: Session, run_id: int) -> dict:
@@ -65,7 +66,8 @@ def import_run(db: Session, show_id: int, data: dict) -> int:
         db.add(cand)
         db.flush()
         if c.get("judgment"):
-            db.add(Judgment(candidate_id=cand.id, **c["judgment"]))
+            db.add(Judgment(candidate_id=cand.id, **{f: c["judgment"].get(f) for f in JUDGMENT_FIELDS
+                                                     if f in c["judgment"]}))
         ids.append(cand.id)
     for p in data["promos"]:
         db.add(Promo(run_id=run.id, candidate_id=ids[p["candidate"]], rank=p["rank"], final_score=p["final_score"],

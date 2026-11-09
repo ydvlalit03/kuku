@@ -8,6 +8,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["ADMIN_TOKEN"] = "test-token"
 os.environ.pop("GEMINI_API_KEY", None)
 os.environ["SEED_ON_START"] = "false"
+os.environ["LLM_PROVIDER"] = "fake"  # candidates come only from the LLM; tests use FakeClient
 
 import pytest  # noqa: E402
 from sqlalchemy import delete  # noqa: E402

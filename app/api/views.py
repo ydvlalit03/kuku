@@ -13,10 +13,16 @@ from app.db.models import Candidate, Episode, Event, LLMCall, Promo, Run, Show
 from app.db.session import get_db
 from app.pipeline.common import load_show
 from app.pipeline.parser import fmt_ts
+from app.pipeline.ranker import final_score
 
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parents[1] / "templates"))
 templates.env.filters["ts"] = fmt_ts
+
+def llm_ok() -> bool:
+    s = get_settings()
+    return s.llm_provider == "fake" or bool(s.api_keys)
+
 
 HOOK_WINDOW_S = 3.0
 CLIFF_WINDOW_S = 4.0
@@ -49,7 +55,14 @@ def _run_context(db: Session, run: Run) -> dict:
     for p in promos:
         d = promo_out(p)
         d["transcript"] = _transcript(p.candidate.segments_json, loaded)
-        d["judged_by"] = p.candidate.judgment.judged_by if p.candidate.judgment else ""
+        j = p.candidate.judgment
+        d["judged_by"] = j.judged_by if j else ""
+        d["detail"] = (j.detail_json if j else None) or {}
+        d["signals"] = d["detail"].get("signals")
+        meta = p.candidate.meta_json or {}
+        d["highlight"] = meta.get("highlight")
+        d["boundary"] = {k: meta.get(k) for k in ("opening_reason", "ending_reason", "ending_adjusted")} \
+            if meta.get("opening_reason") else None
         cards.append(d)
 
     cands = db.scalars(select(Candidate).where(Candidate.run_id == run.id)
@@ -61,16 +74,19 @@ def _run_context(db: Session, run: Run) -> dict:
         final = None
         if j:
             w = run.config_json.get("weights", {})
-            final = round(w.get("hook", .4) * j.hook_s + w.get("cliffhanger", .4) * j.cliff_s
-                          + w.get("standalone", .2) * j.stand_s, 2)
+            final = final_score(j.hook_s, j.cliff_s, j.stand_s, {"hook": w.get("hook", .4),
+                                "cliffhanger": w.get("cliffhanger", .4), "standalone": w.get("standalone", .2)},
+                                ((j.detail_json or {}).get("signals") or {}).get("bonus", 0.0))
         seg = c.segments_json[0] if c.segments_json else {}
         cand_rows.append({
-            "id": c.id, "episode": c.episode, "source": c.source, "status": c.status,
+            "id": c.id, "episode": c.episode, "source": c.source,
+            "highlight": (lambda h: f"{h['rule'].replace('_', ' ')} · {h['points']:g}" if h else c.source)(
+                (c.meta_json or {}).get("highlight")), "status": c.status,
             "reason": c.reject_reason or "", "duration": c.duration_s,
             "span": f"{fmt_ts(seg['start_s'])}–{fmt_ts(seg['end_s'])}" if "start_s" in seg else
                     f"{seg.get('start_event_id', '?')}–{seg.get('end_event_id', '?')}",
             "final": final, "promoted": c.id in promoted,
-            "hook": j.hook if j else (c.meta_json or {}).get("hook_note", ""),
+            "hook": j.hook if j else ((c.meta_json or {}).get("highlight") or {}).get("reason", ""),
         })
     calls = dict(db.execute(select(LLMCall.status, func.count(LLMCall.id)).where(LLMCall.run_id == run.id)
                             .group_by(LLMCall.status)).all())
@@ -98,7 +114,7 @@ def _run_context(db: Session, run: Run) -> dict:
         "other_runs": other_runs,
         "mode": "LLM" if run.config_json.get("use_llm") else "Rule-only",
         "active": run.status in ("queued", "running"),
-        "llm_available": bool(get_settings().api_keys),
+        "llm_available": llm_ok(),
     }
 
 
@@ -110,7 +126,7 @@ def index(request: Request, db: Session = Depends(get_db)):
         return templates.TemplateResponse(request, "run.html", _run_context(db, run))
     shows = db.scalars(select(Show).order_by(Show.id.desc())).all()
     return templates.TemplateResponse(request, "empty.html", {"shows": shows,
-                                                              "llm_available": bool(get_settings().api_keys)})
+                                                              "llm_available": llm_ok()})
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -122,7 +138,7 @@ def new_run(request: Request, db: Session = Depends(get_db)):
         shows.append({"id": s.id, "name": s.name, "latest": latest, "episodes": nums})
     return templates.TemplateResponse(request, "upload.html", {
         "shows": shows, "preselect": request.query_params.get("show", ""),
-        "llm_available": bool(get_settings().api_keys), "top_n": get_settings().top_n})
+        "llm_available": llm_ok(), "top_n": get_settings().top_n})
 
 
 @router.get("/runs/{run_id}/view", response_class=HTMLResponse)

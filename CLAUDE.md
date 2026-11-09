@@ -11,3 +11,4 @@ Design source: "Promo Finder — PRD & HLD" (Nov 2026). Build phases 0–6 are l
 - Never hold a DB write transaction open across an LLM call.
 - Schema changes go through Alembic (`alembic revision --autogenerate`), never `create_all` in app code.
 - Run `pytest` before every commit.
+- Candidates come only from the LLM (highlights → opening & cut). Deterministic keyword signals (`signals.py`) may only nudge a judged clip's score, capped at `SIGNAL_BONUS_MAX`; never add rule-generated candidates back.

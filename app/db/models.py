@@ -117,7 +117,9 @@ class Judgment(Base):
     why: Mapped[str] = mapped_column(Text, default="")
     weakness: Mapped[str] = mapped_column(Text, default="")
     failure_tags: Mapped[list] = mapped_column(JSON, default=list)
-    judged_by: Mapped[str] = mapped_column(String(24), default="llm")  # llm | heuristic | heuristic_fallback
+    judged_by: Mapped[str] = mapped_column(String(24), default="llm")  # llm (older runs: heuristic*)
+    # judge v2: per-parameter evidence/reasoning/confidence, evidence checks, trope, spoiler, signal bonus
+    detail_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     candidate: Mapped[Candidate] = relationship(back_populates="judgment")
 

@@ -50,10 +50,10 @@ def test_upload_run_and_export(sample_files):
         assert show["episode_count"] == 50 and show["event_count"] == 3727
         assert c.get(f"/shows/{show['show_id']}").json()["parse_warnings"] == []
 
-        r = c.post(f"/shows/{show['show_id']}/runs", json={"use_llm": True}, headers=AUTH)
+        r = c.post(f"/shows/{show['show_id']}/runs", json={}, headers=AUTH)
         assert r.status_code == 202
         run = r.json()
-        assert run["config"]["use_llm"] is False  # no GEMINI_API_KEY in tests
+        assert run["config"]["prompt_versions"]["judge"] == "v2"
         assert c.post(f"/shows/{show['show_id']}/runs", json={}, headers=AUTH).status_code in (202, 409)
 
         done = wait_done(c, run["run_id"])
@@ -72,6 +72,8 @@ def test_upload_run_and_export(sample_files):
 
         cands = c.get(f"/runs/{run['run_id']}/candidates").json()
         assert cands["count"] >= 30
+        judged = [x for x in cands["candidates"] if x["judgment"]]
+        assert judged and set(judged[0]["detail"]) >= {"hook", "cliffhanger", "standalone", "checks", "signals"}
 
         one = c.get(f"/promos/{p['promo_id']}").json()
         assert one["transcript"][0]["lines"]
@@ -117,6 +119,6 @@ def test_add_episodes_to_show():
         r = c.post(f"/shows/{sid}/episodes", headers=AUTH, data={"replace": "true"},
                    files={"files": ("ep7.txt", mini, "text/plain")}).json()
         assert r["replaced"] == [7] and r["show"]["episode_count"] == 2
-        run = c.post(f"/shows/{sid}/runs", headers=AUTH, json={"use_llm": False, "episodes": [8]}).json()
+        run = c.post(f"/shows/{sid}/runs", headers=AUTH, json={"episodes": [8]}).json()
         assert wait_done(c, run["run_id"])["status"] == "done"
         assert c.get(f"/new?show={sid}").status_code == 200

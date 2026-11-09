@@ -7,7 +7,7 @@ from app.api.serializers import run_out
 from app.config import get_settings
 from app.db.models import Run, Show
 from app.db.session import get_db
-from app.pipeline.orchestrator import resolve_config
+from app.pipeline.orchestrator import LLMRequired, resolve_config
 from app.seed import export_run
 
 router = APIRouter(tags=["runs"])
@@ -28,7 +28,10 @@ async def start_run(show_id: int, request: Request, body: dict | None = Body(Non
     if not db.get(Show, show_id):
         raise HTTPException(404, "show not found")
     _ensure_no_active(db, show_id)
-    cfg = resolve_config(body, get_settings(), request.app.state.llm_available())
+    try:
+        cfg = resolve_config(body, get_settings(), request.app.state.llm_available())
+    except LLMRequired as e:
+        raise HTTPException(422, str(e)) from e
     run = Run(show_id=show_id, status="queued", config_json=cfg, prompt_versions=cfg["prompt_versions"],
               progress={"notes": cfg["notes"]} if cfg["notes"] else {})
     db.add(run)

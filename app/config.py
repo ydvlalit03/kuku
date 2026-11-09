@@ -18,9 +18,10 @@ class Settings(BaseSettings):
     gemini_rpm: int = 8  # per key
     gemini_timeout_s: float = 90.0
 
+    # gemini (default) or fake (offline FakeClient: tests and local demos without a key)
+    llm_provider: str = "gemini"
+
     admin_token: str = ""
-    use_llm: bool = True
-    default_prompt_version: str = "v1"
     seed_on_start: bool = False
 
     # Hard rules for a promo clip
@@ -36,9 +37,14 @@ class Settings(BaseSettings):
     max_per_episode: int = 3
     rank_reason_top: int = 10
 
-    # Candidate generation
-    rule_windows_per_episode: int = 2
-    max_proposals_per_episode: int = 4
+    # Deterministic script signals (slap in the opening, open last line, ...) add at most this much
+    # to a clip's 0–10 final score. Kept small: candidates and scores come from the LLM.
+    signal_bonus_max: float = 0.5
+
+    # Candidate generation (LLM only)
+    max_highlights_per_episode: int = 5
+    max_highlight_core_s: float = 30.0
+    highlights_for_boundaries: int = 3  # top highlights per episode that get a promo built around them
 
     @field_validator("database_url")
     @classmethod

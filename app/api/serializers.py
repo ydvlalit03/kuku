@@ -45,10 +45,11 @@ def candidate_out(c: Candidate) -> dict:
     return {"candidate_id": c.id, "source": c.source, "episode": c.episode, "status": c.status,
             "reject_reason": c.reject_reason, "duration_s": c.duration_s, "segments": segments_out(c.segments_json),
             "proposer_notes": {k: v for k, v in (c.meta_json or {}).items() if k != "proposed_segments"},
+            "detail": c.judgment.detail_json if c.judgment else None,
             "judgment": judgment_out(c.judgment)}
 
 
 def run_out(r: Run) -> dict:
     return {"run_id": r.id, "show_id": r.show_id, "status": r.status, "last_finished_stage": r.stage,
-            "progress": r.progress, "config": r.config_json, "error": r.error,
+            "progress": {k: v for k, v in (r.progress or {}).items() if k != "highlights_by_ep"}, "config": r.config_json, "error": r.error,
             "started_at": r.started_at, "finished_at": r.finished_at}

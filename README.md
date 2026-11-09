@@ -3,16 +3,23 @@
 FastAPI service that reads a microdrama's screenplays and returns a ranked list of 20–60 s promo
 clips, each with exact timestamps, hook, cliffhanger and a one-line reason.
 
-Pipeline: parse → show bible (LLM) → proposer (LLM) + rule windows → validator → judge (LLM) → ranker.
-The LLM only points at event IDs; code owns every timestamp and hard rule. Without a Gemini key the
-service runs rule-only.
+Pipeline (v2, LLM only):
+parse → show bible (LLM, picks a highlight rulebook) → highlights (LLM, 1 call/episode) → opening & cut
+(code lists allowed event IDs, LLM picks, 1 call/episode) → validator → judge v2 (LLM: per-parameter
+evidence, reasoning, score, confidence; code caps a score whose evidence is in the wrong place) → ranker.
+
+The LLM only points at event IDs; code owns every timestamp and hard rule. Deterministic script signals
+(`app/pipeline/signals.py`: a slap in the opening, an open last line, a sound cue at the cut) add at most
+`SIGNAL_BONUS_MAX` (0.5 of 10) to a judged clip; they never create candidates. Rulebooks live in
+`prompts/rulebooks/` (female_lead, male_lead, general). A run needs an LLM: Gemini keys, or
+`LLM_PROVIDER=fake` for an offline demo and tests.
 
 ## Local
 
 ```bash
 uv venv -p 3.12 .venv && uv pip install -r requirements.txt --python .venv/bin/python
 .venv/bin/pytest -q
-export ADMIN_TOKEN=dev SEED_ON_START=true      # GEMINI_API_KEY=... to enable the LLM
+export ADMIN_TOKEN=dev SEED_ON_START=true GEMINI_API_KEYS=...   # or LLM_PROVIDER=fake (offline)
 .venv/bin/alembic upgrade head && .venv/bin/uvicorn app.main:app --reload
 ```
 
@@ -20,7 +27,7 @@ With `SEED_ON_START=true` and an empty DB, the 50 sample episodes in `data/sampl
 
 ```bash
 curl -X POST localhost:8000/shows/1/runs -H "Authorization: Bearer dev" -H 'content-type: application/json' \
-     -d '{"use_llm": false}'
+     -d '{"episodes": [1, 2, 3]}'
 curl localhost:8000/runs/1
 curl localhost:8000/runs/1/promos
 curl 'localhost:8000/runs/1/promos?format=csv'
@@ -35,7 +42,7 @@ Upload another show: `curl -X POST localhost:8000/shows -H "Authorization: Beare
 | GET | `/health` | – | Liveness + DB check |
 | POST | `/shows` | admin | Upload a zip or .txt files; parse and store |
 | GET | `/shows/{id}` | – | Show info, episode count, parse warnings |
-| POST | `/shows/{id}/runs` | admin | Start a run. Body: `use_llm`, `use_bible`, `weights`, `top_n`, `max_per_episode`, `episodes`, `prompt_versions` |
+| POST | `/shows/{id}/runs` | admin | Start a run (422 if no LLM is configured). Body: `use_bible`, `weights`, `signal_bonus_max`, `top_n`, `max_per_episode`, `episodes`, `prompt_versions` |
 | GET | `/runs/{id}` | – | Status, last finished stage, per-stage progress |
 | POST | `/runs/{id}/resume` | admin | Continue a failed/interrupted run after its last finished stage |
 | GET | `/runs/{id}/promos` | – | Ranked promos; `?format=csv` |
@@ -47,7 +54,7 @@ Admin token: `Authorization: Bearer <ADMIN_TOKEN>` or `X-Admin-Token`.
 
 ## Environment
 
-`DATABASE_URL`, `ADMIN_TOKEN`, `USE_LLM`, `DEFAULT_PROMPT_VERSION` (v1), `SEED_ON_START`, and Gemini:
+`DATABASE_URL`, `ADMIN_TOKEN`, `LLM_PROVIDER` (gemini | fake), `SIGNAL_BONUS_MAX` (0.5), `SEED_ON_START`, and Gemini:
 
 | Variable | Meaning |
 |---|---|
@@ -71,7 +78,7 @@ a public domain.
 
 ## Raw outputs
 
-`outputs/run_1_rule_only/` and `outputs/run_2_gemini_full/` hold the unedited API output of both runs on all 50 episodes
+v1 pipeline (proposer + rule windows) runs, kept for comparison. `outputs/run_1_rule_only/` and `outputs/run_2_gemini_full/` hold the unedited API output of both runs on all 50 episodes
 (`run.json`, `promos.json`, `promos.csv`, `candidates.json`). Run 2: 239 candidates (153 LLM, 86 rule), 128 valid,
 109 dropped as near-duplicates, 2 too short; top 30 = 28 LLM + 2 rule, from 27 different episodes; all 30 are 20–60 s
 and cut on line boundaries.
@@ -83,5 +90,8 @@ and cut on line boundaries.
 - [x] Phase 2 — rule candidates, validator, ranker, orchestrator, background jobs, FakeClient, promos/candidates/CSV
 - [x] Phase 3 — GeminiClient with multi-key router + model fallback, cache, retries, v1 prompts; real run on 3 episodes OK, re-run = 0 calls
 - [x] Phase 4 — HTML results page + admin panel; first boot imports `data/seed/seed_run.json` (full Gemini run), falls back to a rule-only run
-- [ ] Phase 5 — labels, gold set, `/runs/{id}/eval`
+- [x] v2 step 1 — highlights → opening & cut → judge v2 (evidence/reasoning/confidence) + small signal bonus; rule candidates removed
+- [ ] v2 step 2 — rank v2 (gates, diversity, listwise re-rank, launch packs)
+- [ ] v2 step 3 — stitched promos (cold open, multi-episode)
+- [ ] Phase 5 — editor review, labels, gold set, `/runs/{id}/eval`
 - [ ] Phase 6 — prompt iteration

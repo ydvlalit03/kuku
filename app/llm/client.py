@@ -23,7 +23,7 @@ from app.llm.router import KeyRouter, KeySlot, ModelPicker, NoKeyAvailable
 
 log = logging.getLogger(__name__)
 
-TEMPERATURE = {"proposer": 0.5, "judge": 0.2, "rank_reason": 0.2, "show_bible": 0.2}
+TEMPERATURE = {"highlights": 0.3, "boundaries": 0.2, "judge": 0.2, "rank_reason": 0.2, "show_bible": 0.2}
 
 
 class LLMError(Exception):
@@ -232,29 +232,48 @@ class FakeClient(BaseLLMClient):
         return json.dumps(default_fake_reply(task, variables)), None, None
 
 
+def _transcript_times(transcript: str, dialogue_only: bool = True) -> list[tuple[str, float]]:
+    out = []
+    for ln in transcript.splitlines():
+        if dialogue_only and '"' not in ln:
+            continue
+        m = re.match(r"^(E\d+-\d+) \[(\d+):(\d+(?:\.\d+)?)\]", ln)
+        if m:
+            out.append((m[1], int(m[2]) * 60 + float(m[3])))
+    return out
+
+
 def default_fake_reply(task: str, variables: dict) -> dict:
+    """Deterministic, schema-valid replies built from the prompt variables (no model involved)."""
     if task == "show_bible":
-        return {"premise": "A fake premise.", "characters": [], "episode_twists": []}
-    if task == "proposer":
-        # One proposal: first dialogue line to the line ~40 s later.
-        lines = [ln for ln in variables["episode_transcript"].splitlines() if '"' in ln]
-        parsed = []
-        for ln in lines:
-            m = re.match(r"^(E\d+-\d+) \[(\d+):(\d+(?:\.\d+)?)\]", ln)
-            if m:
-                parsed.append((m[1], int(m[2]) * 60 + float(m[3])))
-        if not parsed:
-            return {"proposals": []}
-        first_id, t0 = parsed[0]
-        end_id = min(parsed, key=lambda p: abs(p[1] - (t0 + 40)))[0]
-        return {"proposals": [{"segments": [{"start_event_id": first_id, "end_event_id": end_id}],
-                               "hook_note": "fake hook", "cliffhanger_note": "fake cliffhanger"}]}
+        return {"premise": "A fake premise.", "audience": "female_lead", "characters": [], "episode_twists": []}
+    if task == "highlights":
+        lines = _transcript_times(variables["episode_transcript"])
+        if len(lines) < 4:
+            return {"moments": []}
+        picks = [lines[len(lines) // 3], lines[2 * len(lines) // 3]]
+        return {"moments": [{"start_event_id": eid, "end_event_id": eid, "rule": "face_off",
+                             "reason": "fake highlight", "points": 6 - i} for i, (eid, _) in enumerate(picks)]}
+    if task == "boundaries":
+        def around(ids, frac):
+            i = min(len(ids) - 1, int(len(ids) * frac))
+            return ids[max(0, i - 1):i + 2]
+        return {"picks": [{"highlight_id": h["highlight_id"], "openings": around(h["open_ids"], 0.6),
+                           "opening_reason": "fake opening", "endings": around(h["end_ids"], 0.4),
+                           "ending_reason": "fake ending"} for h in variables["highlights"]]}
     if task == "judge":
-        return {"judgments": [
-            {"clip_id": c["clip_id"], "hook_score": 7, "cliffhanger_score": 6, "standalone_score": 6,
-             "hook": "fake hook", "cliffhanger": "fake cliffhanger", "why": "fake why", "weakness": "fake weakness",
-             "failure_tags": []}
-            for c in variables["clips"]]}
+        out = []
+        for c in variables["clips"]:
+            ids = re.findall(r"^(E\d+-\d+) ", c["transcript"], flags=re.M)
+
+            def dim(eid, score):
+                return {"evidence_event_id": eid, "reasoning": "fake reasoning", "score": score,
+                        "confidence": "medium"}
+            out.append({"clip_id": c["clip_id"], "hook": dim(ids[0], 7), "cliffhanger": dim(ids[-1], 6),
+                        "standalone": dim(ids[0], 6), "hook_line": "fake hook", "cliffhanger_line": "fake cliffhanger",
+                        "why": "fake why", "weakness": "fake weakness", "trope": "face-off", "spoiler": "low",
+                        "failure_tags": []})
+        return {"judgments": out}
     if task == "rank_reason":
         return {"reasons": [{"rank": p["rank"], "reason": f"Fake reason for rank {p['rank']}"}
                             for p in variables["promos"]]}

@@ -14,8 +14,8 @@ from app.db.models import Run, Show
 from app.db.session import SessionLocal, get_db
 from app.ingest import ingest_show, load_dir
 from app.jobs import JobQueue
-from app.llm.client import GeminiClient
-from app.pipeline.orchestrator import resolve_config, run_pipeline
+from app.llm.client import FakeClient, GeminiClient
+from app.pipeline.orchestrator import run_pipeline
 from app.seed import import_run
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -26,7 +26,8 @@ SEED_RUN = Path(__file__).resolve().parents[1] / "data" / "seed" / "seed_run.jso
 
 
 def llm_available() -> bool:
-    return bool(get_settings().api_keys)
+    s = get_settings()
+    return s.llm_provider == "fake" or bool(s.api_keys)
 
 
 _client: GeminiClient | None = None
@@ -36,6 +37,8 @@ def make_client():
     """One shared client per process, so key cooldowns and rate buckets carry across runs."""
     global _client
     s = get_settings()
+    if s.llm_provider == "fake":
+        return FakeClient(SessionLocal)
     if not s.api_keys:
         return None
     if _client is None:
@@ -62,15 +65,7 @@ def startup_housekeeping() -> list[int]:
                         return []
                     except Exception:
                         db.rollback()
-                        log.exception("seed run import failed; falling back to a rule-only run")
-                # A rule-only run needs no key and no quota, so a reviewer sees promos on first visit.
-                cfg = resolve_config({"use_llm": False}, get_settings(), llm_available=False)
-                cfg["notes"] = ["seed run (rule-only) created on first boot"]
-                run = Run(show_id=show.id, status="queued", config_json=cfg,
-                          prompt_versions=cfg["prompt_versions"], progress={"notes": cfg["notes"]})
-                db.add(run)
-                db.commit()
-                return [run.id]
+                        log.exception("seed run import failed; start a run from /new")
     return []
 
 
@@ -106,7 +101,7 @@ def health(db: Session = Depends(get_db)):
         db_status = f"error: {type(e).__name__}"
     s = get_settings()
     body = {"status": "ok" if db_status == "ok" else "degraded", "database": db_status,
-            "llm": "configured" if llm_available() else "rule-only",
+            "llm": s.llm_provider if llm_available() else "not configured",
             "gemini_keys": len(s.api_keys), "gemini_models": s.model_list}
     if _client is not None:
         body["router"] = _client.status()  # key labels and masked keys only

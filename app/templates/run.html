@@ -70,6 +70,10 @@
 .meter .track { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 4px; }
 .meter .fill { height: 100%; border-radius: 99px; background: var(--text); }
 .meter.h .fill { background: var(--hook); } .meter.c .fill { background: var(--cliff); } .meter.s .fill { background: var(--ok); }
+.conf { font-size: 10.5px; padding: 0 6px; border-radius: 99px; background: var(--surface-2); text-transform: uppercase; letter-spacing: .04em; }
+.conf.high { background: var(--ok-soft); color: var(--ok); } .conf.low { background: var(--bad-soft); color: var(--bad); }
+.dim-why { font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+.signals { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
 .foot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 13px; }
 details.tx { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px; }
 details.tx summary { cursor: pointer; font-size: 13px; color: var(--muted); }
@@ -134,7 +138,7 @@ details.sect > summary::-webkit-details-marker { display: none; }
     {% if run.status in ('failed', 'interrupted') %}<button class="btn primary" onclick="resumeRun(this)">Resume run</button>{% endif %}
   </div>
   <ol class="stages">
-    {% for st, label, help in [('bible','Show bible','who is who, the main arcs'), ('propose','Propose','Gemini picks moments per episode'), ('rules','Rule windows','keyword + emotion backups'), ('validate','Validate','20–60 s, clean cuts, no dupes'), ('judge','Judge','hook / cliffhanger / standalone'), ('rank','Rank','best clips, ≤3 per episode')] %}
+    {% for st, label, help in [('bible','Show bible','who is who · picks the rulebook'), ('highlights','Highlights','LLM finds the key beats'), ('boundaries','Open & cut','LLM picks start and end'), ('validate','Validate','20–60 s, clean cuts, no dupes'), ('judge','Judge','evidence · reasoning · confidence'), ('rank','Rank','best clips, ≤3 per episode')] %}
     <li data-stage="{{ st }}"><span class="dot"></span><div><b>{{ label }}</b><div class="v muted">{{ help }}</div><div class="mini"><i></i></div></div></li>
     {% endfor %}
   </ol>
@@ -175,7 +179,9 @@ details.sect > summary::-webkit-details-marker { display: none; }
       <span class="mono">{{ s.start }} → {{ s.end }}</span>
       {% endfor %}
       <span class="pill">{{ p.duration_s }}s</span>
-      <span class="pill {{ 'accent' if p.source == 'llm' else '' }}">{{ 'LLM pick' if p.source == 'llm' else 'rule window' }}</span>
+      {% if p.highlight %}<span class="pill accent" title="{{ p.highlight.reason }}">{{ p.highlight.rule.replace('_', ' ') }} · {{ p.highlight.points|round(1) }} pts</span>{% else %}<span class="pill">{{ p.source }}</span>{% endif %}
+      {% if p.detail and p.detail.trope %}<span class="pill">{{ p.detail.trope }}</span>{% endif %}
+      {% if p.detail and p.detail.spoiler %}<span class="pill {{ 'bad' if p.detail.spoiler == 'high' else 'warn' if p.detail.spoiler == 'medium' else 'ok' }}">spoiler {{ p.detail.spoiler }}</span>{% endif %}
       <span class="final">{{ "%.2f"|format(p.scores.final) }} <small>/ 10</small></span>
     </div>
     <div class="beats">
@@ -185,10 +191,17 @@ details.sect > summary::-webkit-details-marker { display: none; }
     <div class="why">{{ p.why }}</div>
     <div class="reason">{{ p.rank_reason }}</div>
     <div class="meters">
-      <div class="meter h"><div class="lab"><span>Hook</span><span>{{ p.scores.hook }}</span></div><div class="track"><div class="fill" style="width:{{ p.scores.hook * 10 }}%"></div></div></div>
-      <div class="meter c"><div class="lab"><span>Cliffhanger</span><span>{{ p.scores.cliffhanger }}</span></div><div class="track"><div class="fill" style="width:{{ p.scores.cliffhanger * 10 }}%"></div></div></div>
-      <div class="meter s"><div class="lab"><span>Standalone</span><span>{{ p.scores.standalone }}</span></div><div class="track"><div class="fill" style="width:{{ p.scores.standalone * 10 }}%"></div></div></div>
+      {% for key, label, cls in [('hook', 'Hook', 'h'), ('cliffhanger', 'Cliffhanger', 'c'), ('standalone', 'Standalone', 's')] %}
+      {% set d = p.detail.get(key) if p.detail else none %}
+      <div class="meter {{ cls }}">
+        <div class="lab"><span>{{ label }}{% if d %} <span class="conf {{ d.confidence }}" title="judge confidence">{{ d.confidence }}</span>{% endif %}</span><span>{{ p.scores[key] }}{% if d and d.llm_score != p.scores[key] %} <s class="muted" title="capped: evidence not where the brief requires">{{ d.llm_score }}</s>{% endif %}</span></div>
+        <div class="track"><div class="fill" style="width:{{ p.scores[key] * 10 }}%"></div></div>
+        {% if d %}<div class="dim-why">{{ d.reasoning }} <span class="mono muted" title="evidence event">{{ d.evidence }}</span></div>{% endif %}
+      </div>
+      {% endfor %}
     </div>
+    {% if p.signals %}<div class="signals">Script signals <b>{{ '%+.2f'|format(p.signals.bonus) }}</b>{% if p.signals.reasons %}: {{ p.signals.reasons|map('replace', '_', ' ')|join(', ') }}{% else %}: none{% endif %}</div>{% endif %}
+    {% if p.boundary %}<div class="signals">Open: {{ p.boundary.opening_reason }} · Cut: {{ p.boundary.ending_reason }}{% if p.boundary.ending_adjusted %} <span class="pill warn">cut adjusted to fit 20–60 s</span>{% endif %}</div>{% endif %}
     <div class="foot">
       {% if p.weakness %}<span class="muted">Weakness: {{ p.weakness }}</span>{% endif %}
       {% for t in p.failure_tags %}<span class="pill bad">{{ t.replace('_', ' ') }}</span>{% endfor %}
@@ -221,11 +234,11 @@ details.sect > summary::-webkit-details-marker { display: none; }
 <details class="sect" style="margin-top:28px">
   <summary class="toolbar" style="margin:0 0 12px"><h2>All candidates ({{ candidates|length }})</h2><span class="muted" style="font-size:13px">every proposal, its score, and why rejected ones were dropped · click to expand</span></summary>
   <div class="tablebox"><table class="cands">
-    <thead><tr><th>#</th><th>Ep</th><th>Source</th><th>Span</th><th>Len</th><th>Score</th><th>Status</th><th>Hook / reason</th></tr></thead>
+    <thead><tr><th>#</th><th>Ep</th><th>Highlight</th><th>Span</th><th>Len</th><th>Score</th><th>Status</th><th>Hook / reason</th></tr></thead>
     <tbody>
     {% for c in candidates %}
       <tr>
-        <td class="num muted">{{ c.id }}</td><td class="num">{{ c.episode }}</td><td>{{ c.source }}</td>
+        <td class="num muted">{{ c.id }}</td><td class="num">{{ c.episode }}</td><td>{{ c.highlight }}</td>
         <td class="mono">{{ c.span }}</td><td class="num">{{ c.duration ~ 's' if c.duration else '—' }}</td>
         <td class="num">{{ "%.2f"|format(c.final) if c.final is not none else '—' }}</td>
         <td>{% if c.promoted %}<span class="pill ok">promoted</span>{% elif c.status == 'rejected' %}<span class="pill bad">rejected</span>{% else %}<span class="pill">{{ c.status }}</span>{% endif %}</td>
@@ -241,7 +254,7 @@ details.sect > summary::-webkit-details-marker { display: none; }
 {% block admin_run %}
 <div>
   <h4>New run on this show</h4>
-  <label><input type="checkbox" id="r-llm" {% if llm_available %}checked{% else %}disabled{% endif %}> Use Gemini {% if not llm_available %}<span class="muted">(no GEMINI_API_KEY set)</span>{% endif %}</label>
+  {% if not llm_available %}<div class="msg err">No LLM configured on the server (GEMINI_API_KEYS).</div>{% endif %}
   <label><input type="checkbox" id="r-bible" checked> Use show bible</label>
   <input type="text" id="r-eps" placeholder="Episodes, e.g. 1-3,7 (blank = all)" style="margin-top:6px">
   <div style="margin-top:8px"><button class="btn primary" onclick="startRun(this)">Start run</button></div>
@@ -252,7 +265,7 @@ details.sect > summary::-webkit-details-marker { display: none; }
 {% block scripts %}
 <script>
 document.body.classList.add('hide-camera');
-const STAGES = ['bible', 'propose', 'rules', 'validate', 'judge', 'rank'];
+const STAGES = ['bible', 'highlights', 'boundaries', 'validate', 'judge', 'rank'];
 function paintPipe(run) {
   const pipe = document.getElementById('pipe');
   if (!pipe) return;
@@ -312,7 +325,7 @@ function parseEps(s) {
 async function startRun(btn) {
   let eps;
   try { eps = parseEps(document.getElementById('r-eps').value); } catch (e) { return setMsg('run-msg', e.message); }
-  const body = { use_llm: document.getElementById('r-llm').checked, use_bible: document.getElementById('r-bible').checked };
+  const body = { use_bible: document.getElementById('r-bible').checked };
   if (eps.length) body.episodes = eps;
   btn.disabled = true;
   const r = await fetch('/shows/{{ show.id }}/runs', { method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
