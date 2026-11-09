@@ -187,7 +187,7 @@ footer .wrap { display: flex; gap: 14px; flex-wrap: wrap; }
     <a href="/about" class="{{ 'on' if nav == 'about' }}">How it works</a>
   </nav>
   <span class="spacer"></span>
-  <button class="btn sm tokbtn" onclick="document.getElementById('tokdlg').showModal()" title="Admin token"><span class="dot" id="tokdot"></span>Admin</button>
+  <span id="tokdot" hidden></span>
 </div></header>
 
 <main class="wrap">{% block content %}{% endblock %}</main>

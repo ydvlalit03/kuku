@@ -24,9 +24,7 @@
 </div>
 
 <div id="locked" class="card locked" hidden>
-  <h3>Admin token needed</h3>
-  <p class="muted small">Model settings and keys are only visible to admins.</p>
-  <button class="btn primary" onclick="document.getElementById('tokdlg').showModal()">Enter admin token</button>
+  <h3>Could not load model settings</h3>
   <div class="msg err" id="lockmsg" style="margin-top:10px"></div>
 </div>
 
@@ -63,9 +61,7 @@ const HELP = {
 let state = null, tab = null;
 
 async function load() {
-  if (!tokEl.value.trim()) { show('locked'); return; }
   const r = await fetch('/settings/llm', { headers: authHeaders() });
-  if (r.status === 401) { show('locked'); setMsg('lockmsg', 'That admin token was not accepted.'); return; }
   if (!r.ok) { show('locked'); setMsg('lockmsg', await apiError(r)); return; }
   state = await r.json();
   show('app');

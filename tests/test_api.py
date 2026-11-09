@@ -34,13 +34,12 @@ def test_health():
         assert r.json()["database"] == "ok"
 
 
-def test_upload_and_run_are_public_settings_are_not():
+def test_upload_run_and_settings_are_public():
     with TestClient(app) as c:
         files = {"files": ("e.txt", b"x", "text/plain")}
         assert c.post("/shows", files=files).status_code not in (401, 403)
         assert c.post("/shows/999/runs", json={}).status_code not in (401, 403)
-        assert c.get("/settings/llm").status_code == 401
-        assert c.put("/settings/llm/gemini", json={}).status_code == 401
+        assert c.get("/settings/llm").status_code == 200
 
 
 def test_upload_run_and_export(sample_files):

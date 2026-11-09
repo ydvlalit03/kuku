@@ -10,7 +10,6 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin
 from app.db.models import LLMProvider
 from app.db.session import SessionLocal, get_db
 from app.llm.client import LLMError, _strip_fences
@@ -19,7 +18,7 @@ from app.llm.schemas import RankReasonOut
 from app.config import get_settings
 from app.secrets import SecretsUnavailable, decrypt, encrypt, mask
 
-router = APIRouter(prefix="/settings/llm", tags=["settings"], dependencies=[Depends(require_admin)])
+router = APIRouter(prefix="/settings/llm", tags=["settings"])
 JSON_MODES = ("schema", "object", "prompt")
 TEST_PROMPT = ('Connection test. Reply with exactly this JSON and nothing else: '
                '{"reasons": [{"rank": 1, "reason": "connection ok"}]}')

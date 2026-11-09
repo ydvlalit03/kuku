@@ -36,7 +36,7 @@ def test_settings_keys_are_encrypted_masked_and_switch_provider(monkeypatch):
     monkeypatch.setattr(s, "llm_provider", "gemini")
     monkeypatch.setattr(s, "gemini_api_keys", "")
     with TestClient(app) as c:
-        assert c.get("/settings/llm").status_code == 401
+        assert c.get("/settings/llm").status_code == 200
         assert c.get("/settings/llm", headers=AUTH).json()["effective"]["ready"] is False
 
         r = c.put("/settings/llm/openai", headers=AUTH, json={
