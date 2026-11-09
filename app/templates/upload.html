@@ -79,7 +79,7 @@
       </div>
     </div>
 
-    <div class="field" id="tok-field"><span>Admin token</span>
+    <div class="field" id="tok-field" hidden><span>Admin token</span>
       <input type="password" id="tok2" placeholder="ADMIN_TOKEN" autocomplete="off">
     </div>
 
@@ -206,7 +206,6 @@ async function go(e) {
   const err = document.getElementById('err');
   err.textContent = '';
   if (!chosen.length) { input.click(); return; }
-  if (!tokEl.value.trim()) { document.getElementById('tok-field').hidden = false; tok2.focus(); return; }
   let eps = [];
   try {
     for (const part of document.getElementById('o-eps').value.split(',').map(x => x.trim()).filter(Boolean)) {

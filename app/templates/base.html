@@ -201,7 +201,7 @@ footer .wrap { display: flex; gap: 14px; flex-wrap: wrap; }
 <dialog id="tokdlg">
   <div class="dh">Admin token<span class="spacer"></span><button class="btn sm ghost" onclick="this.closest('dialog').close()">Close</button></div>
   <div class="db">
-    <p class="hint" style="margin-top:0">Needed to upload, start or resume runs and to change models and keys. Viewing results needs no token. Kept only in this browser.</p>
+    <p class="hint" style="margin-top:0">Only needed to change models and API keys. Uploading and running shows is open to everyone. Kept only in this browser.</p>
     <input type="password" id="tok" placeholder="ADMIN_TOKEN" autocomplete="off">
     <div class="row" style="margin-top:12px"><button class="btn primary" onclick="saveTok()">Save</button><button class="btn ghost" onclick="tokEl.value='';saveTok()">Forget</button><span class="msg" id="tokmsg"></span></div>
   </div>

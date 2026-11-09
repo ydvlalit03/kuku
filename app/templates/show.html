@@ -52,7 +52,6 @@
 {% block scripts %}
 <script>
 async function startRun(btn) {
-  if (needToken()) return;
   btn.disabled = true;
   const r = await fetch('/shows/{{ show.id }}/runs', { method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }), body: '{}' });
   btn.disabled = false;

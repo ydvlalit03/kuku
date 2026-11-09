@@ -77,7 +77,7 @@ Light theme, one job per page (`app/api/views.py` lists them):
 LLM usage, top 5) · `/r/{id}/promos` all promos + map + filters · `/r/{id}/p/{rank}` one promo for review
 (transcript with hook/cut windows and the judge's evidence lines, every reason, ← → to move) ·
 `/r/{id}/candidates` everything proposed and why it was dropped · `/new` upload / add episodes ·
-`/settings` models & keys · `/about` how it works. Viewing needs no token; changes need the admin token.
+`/settings` models & keys · `/about` how it works. Viewing, uploading and running need no token; only models & keys (`/settings`) need the admin token.
 
 **Models & keys** (`/settings`, API under `/settings/llm`): pick Gemini, Hugging Face or a custom
 OpenAI-compatible endpoint (e.g. Kuku's own model), edit the model fallback list, add/remove keys and press

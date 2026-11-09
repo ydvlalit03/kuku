@@ -2,7 +2,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_jobs, require_admin
+from app.api.deps import get_jobs
 from app.api.serializers import run_out
 from app.config import get_settings
 from app.db.models import Run, Show
@@ -22,7 +22,7 @@ def _ensure_no_active(db: Session, show_id: int, exclude: int | None = None) -> 
         raise HTTPException(409, f"run {active} is already active for this show")
 
 
-@router.post("/shows/{show_id}/runs", dependencies=[Depends(require_admin)], status_code=202)
+@router.post("/shows/{show_id}/runs", status_code=202)
 async def start_run(show_id: int, request: Request, body: dict | None = Body(None), db: Session = Depends(get_db),
                     jobs=Depends(get_jobs)):
     if not db.get(Show, show_id):
@@ -59,7 +59,7 @@ def export(run_id: int, db: Session = Depends(get_db)):
         raise HTTPException(409, str(e)) from e
 
 
-@router.post("/runs/{run_id}/resume", dependencies=[Depends(require_admin)], status_code=202)
+@router.post("/runs/{run_id}/resume", status_code=202)
 async def resume_run(run_id: int, db: Session = Depends(get_db), jobs=Depends(get_jobs)):
     run = db.get(Run, run_id)
     if not run:

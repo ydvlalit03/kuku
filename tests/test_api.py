@@ -34,12 +34,13 @@ def test_health():
         assert r.json()["database"] == "ok"
 
 
-def test_write_endpoints_need_token():
+def test_upload_and_run_are_public_settings_are_not():
     with TestClient(app) as c:
         files = {"files": ("e.txt", b"x", "text/plain")}
-        assert c.post("/shows", files=files).status_code == 401
-        assert c.post("/shows", files=files, headers={"Authorization": "Bearer wrong"}).status_code == 401
-        assert c.post("/shows/1/runs", json={}).status_code == 401
+        assert c.post("/shows", files=files).status_code not in (401, 403)
+        assert c.post("/shows/999/runs", json={}).status_code not in (401, 403)
+        assert c.get("/settings/llm").status_code == 401
+        assert c.put("/settings/llm/gemini", json={}).status_code == 401
 
 
 def test_upload_run_and_export(sample_files):
@@ -110,8 +111,7 @@ def test_add_episodes_to_show():
                       data={"name": "grow"}).json()
         sid = show["show_id"]
         ep8 = mini.replace(b"EPISODE NUMBER: Episode 7", b"EPISODE NUMBER: Episode 8")
-        assert c.post(f"/shows/{sid}/episodes", files={"files": ("e.txt", ep8, "text/plain")}).status_code == 401
-        r = c.post(f"/shows/{sid}/episodes", headers=AUTH,
+        r = c.post(f"/shows/{sid}/episodes",
                    files=[("files", ("ep7.txt", mini, "text/plain")), ("files", ("ep8.txt", ep8, "text/plain"))])
         body = r.json()
         assert r.status_code == 201 and body["added"] == [8] and body["skipped"] == [7]

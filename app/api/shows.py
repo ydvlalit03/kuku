@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin
 from app.db.models import Episode, Event, Run, Show
 from app.db.session import get_db
 from app.ingest import add_episodes, ingest_show, read_upload
@@ -21,7 +20,7 @@ def show_out(db: Session, show: Show) -> dict:
     }
 
 
-@router.post("/shows", dependencies=[Depends(require_admin)], status_code=201)
+@router.post("/shows", status_code=201)
 async def create_show(files: list[UploadFile] = File(...), name: str | None = Form(None),
                       db: Session = Depends(get_db)):
     texts: dict[str, str] = {}
@@ -42,7 +41,7 @@ def get_show(show_id: int, db: Session = Depends(get_db)):
     return show_out(db, show)
 
 
-@router.post("/shows/{show_id}/episodes", dependencies=[Depends(require_admin)], status_code=201)
+@router.post("/shows/{show_id}/episodes", status_code=201)
 async def upload_episodes(show_id: int, files: list[UploadFile] = File(...), replace: bool = Form(False),
                           db: Session = Depends(get_db)):
     """Add episodes to an existing show (one .txt per episode, or a .zip). Existing episode numbers are
